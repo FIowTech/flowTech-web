@@ -394,7 +394,7 @@ async function serie(
   macBruto,
   componente,
   {
-    horas = HORAS_ATRAS,
+    dias = 30,
     maxPontos = 30,
   } = {},
 ) {
@@ -404,13 +404,12 @@ async function serie(
     );
   }
 
-
   const mac = normalizarMac(macBruto);
 
   return comCache(
-    `serie|${mac}|${componente}|${horas}|${maxPontos}`,
+    `serie|${mac}|${componente}|${dias}|${maxPontos}`,
     async () => {
-      const registros = await buscarRegistros(mac, horas);
+      const registros = await buscarRegistrosPorPeriodo(mac, dias);
 
       const selecionados = registros.slice(-maxPontos);
 
@@ -545,7 +544,7 @@ function prefixosDoPeriodo(
   periodo,
   agora = new Date(),
 ) {
-  const { inicio, fim } = obterPeriodo(periodo);
+  const { inicio, fim } = obterPeriodo(periodo, agora);
   const fuso = fusoEtlHoras();
 
   const prefixos = [];
@@ -576,6 +575,90 @@ function prefixosDoPeriodo(
   }
 
   return [...new Set(prefixos)];
+}
+
+function prefixosDosUltimosDias(dias, agora = new Date()) {
+  const fuso = fusoEtlHoras();
+  const prefixos = [];
+
+  const dataLocal = new Date(
+    agora.getTime() + fuso * 3_600_000,
+  );
+
+  // Início do dia atual no fuso do ETL
+  const cursor = new Date(
+    Date.UTC(
+      dataLocal.getUTCFullYear(),
+      dataLocal.getUTCMonth(),
+      dataLocal.getUTCDate(),
+    ),
+  );
+
+  // Retrocede a quantidade de dias solicitada
+  cursor.setUTCDate(
+    cursor.getUTCDate() - (dias - 1),
+  );
+
+  for (let i = 0; i < dias; i++) {
+    prefixos.push(
+      `${PASTA_GOLD}` +
+        `ano=${cursor.getUTCFullYear()}/` +
+        `mes=${doisDigitos(cursor.getUTCMonth() + 1)}/` +
+        `dia=${doisDigitos(cursor.getUTCDate())}/`,
+    );
+
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+  }
+
+  return prefixos;
+}
+
+async function buscarRegistrosPorPeriodo(
+  mac,
+  dias,
+  agora = new Date(),
+) {
+  const prefixos = prefixosDosUltimosDias(
+    dias,
+    agora,
+  );
+
+  // Lista os arquivos de cada dia
+  const objetosPorDia = await mapaComLimite(
+    prefixos,
+    5,
+    async (prefixo) => s3.listObjects(prefixo),
+  );
+
+  const objetos = objetosPorDia.flat();
+
+  // Filtra somente os arquivos do servidor solicitado
+  const objetosFiltrados = objetos.filter(
+    (objeto) => {
+      const nomeArquivo = objeto.Key.split("/").pop();
+
+      return nomeArquivo.startsWith(`${mac}_`);
+    },
+  );
+
+  // Lê os arquivos encontrados
+  const registrosPorArquivo = await mapaComLimite(
+    objetosFiltrados,
+    8,
+    async (objeto) => {
+      const conteudo = await s3.getObject(objeto.Key);
+
+      return normalizarRegistros(conteudo);
+    },
+  );
+
+  return ordenarRegistros(
+    registrosPorArquivo
+      .flat()
+      .filter((registro) =>
+        registroPertenceMac(registro, mac),
+      ),
+  );
 }
 
 function converterTimestampETL(timestamp) {
@@ -686,17 +769,19 @@ async function alertasComponentes(
       );
     }
 
-    const { inicio, fim } = obterPeriodo(periodo);
+    const agora = new Date();
+    const { inicio, fim } = obterPeriodo(periodo, agora);
+    const prefixos = prefixosDoPeriodo(periodo, agora);
 
-    const prefixoTeste =
-      "03-gold/ano=2026/mes=11/dia=21/";
+    // const prefixoTeste =
+    //   "03-gold/ano=2026/mes=11/dia=21/";
 
-    const testeS3 = await s3.listObjects(prefixoTeste);
+    // const testeS3 = await s3.listObjects(prefixoTeste);
 
-    console.log("[TESTE S3] Prefixo diário:", prefixoTeste);
-    console.log("[TESTE S3] Resultado:", testeS3);
-    console.log("[TESTE S3] Quantidade:", testeS3?.length);
-    const prefixos = prefixosDoPeriodo(periodo);
+    // console.log("[TESTE S3] Prefixo diário:", prefixoTeste);
+    // console.log("[TESTE S3] Resultado:", testeS3);
+    // console.log("[TESTE S3] Quantidade:", testeS3?.length);
+    // const prefixos = prefixosDoPeriodo(periodo);
 
     // Lista os arquivos de cada dia.
     const objetosPorPrefixo = await mapaComLimite(
@@ -726,6 +811,18 @@ async function alertasComponentes(
     const macs = new Set(
       embarcadosNormalizados.map(
         (embarcado) => embarcado.macNormalizado,
+      ),
+    );
+
+    console.log(
+      "[DEBUG] MACs cadastrados:",
+      [...macs],
+    );
+
+    console.log(
+      "[DEBUG] Exemplos de nomes dos arquivos:",
+      objetos.slice(0, 5).map((objeto) =>
+        objeto.Key.split("/").pop(),
       ),
     );
 
@@ -837,4 +934,6 @@ module.exports = {
   serie,
   alertasComponentes,
   limparCache,
+  prefixosDosUltimosDias,
+  buscarRegistrosPorPeriodo,
 };
