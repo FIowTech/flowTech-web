@@ -38,28 +38,110 @@ ChartJS.register(
 // - unidade: texto que aparece no eixo Y (ex.: "%")
 // - max: valor máximo do eixo Y (opcional)
 // - area: true pinta o espaço embaixo da linha
-export function GraficoLinha({ labels, linhas, unidade, max, area }) {
-  const datasets = linhas.map((linha) => ({
-    label: linha.nome,
-    data: linha.valores,
-    borderColor: linha.cor,
-    backgroundColor: linha.cor + "99", 
-    fill: area,
-    tension: 0.4, 
-    pointRadius: 0, 
-  }));
+const COR_VERMELHA_PADRAO = "hsl(0 82.72% 68.24%)";
+const COR_VERDE_PADRAO = "hsl(142 71% 45%)";
+
+export function GraficoLinha({ labels, linhas, unidade = "", max, area }) {
+  const datasets = linhas.map((linha) => {
+    const temLimiar = linha.limiar !== undefined && linha.limiar !== null;
+    const corAcima = linha.corAcima ?? linha.cor ?? COR_VERMELHA_PADRAO;
+    const corAbaixo = linha.corAbaixo ?? COR_VERDE_PADRAO;
+
+    const resolverCorValor = (valor) =>
+      valor > linha.limiar ? corAcima : corAbaixo;
+
+    return {
+      label: linha.nome,
+      data: linha.valores,
+      borderColor: linha.cor,
+      backgroundColor: linha.cor,
+      fill: area,
+      tension: linha.tension ?? 0.4,
+      pointRadius: linha.pointRadius ?? 0,
+      pointHoverRadius: linha.pointHoverRadius ?? (linha.pointRadius ? 5 : 4),
+      borderDash: linha.borderDash ?? [],
+      borderWidth: linha.borderWidth ?? 2,
+      ...(temLimiar && {
+        pointBackgroundColor: (ctx) =>
+          ctx.parsed?.y != null ? resolverCorValor(ctx.parsed.y) : linha.cor,
+        pointBorderColor: (ctx) =>
+          ctx.parsed?.y != null ? resolverCorValor(ctx.parsed.y) : linha.cor,
+        segment: {
+          borderColor: (ctx) => {
+            const y0 = ctx.p0?.parsed?.y;
+            const y1 = ctx.p1?.parsed?.y;
+            if (y0 == null || y1 == null) return linha.cor;
+            return (y0 + y1) / 2 > linha.limiar ? corAcima : corAbaixo;
+          },
+        },
+      }),
+    };
+  });
 
   const opcoes = {
     responsive: true,
     maintainAspectRatio: false,
+    interaction: {
+      mode: "index",
+      intersect: false,
+    },
     plugins: {
-      legend: { display: linhas.length > 1 }, 
+      legend: {
+        display: linhas.length > 1 || linhas.some((l) => l.limiar != null),
+        onClick: (_e, legendItem, legend) => {
+          const index = legendItem.datasetIndex;
+          const ci = legend.chart;
+          if (ci.isDatasetVisible(index)) {
+            ci.hide(index);
+          } else {
+            ci.show(index);
+          }
+        },
+        labels: {
+          usePointStyle: true,
+          pointStyle: "circle",
+          boxWidth: 8,
+          boxHeight: 8,
+          padding: 16,
+          generateLabels: (chart) => {
+            const baseItems =
+              ChartJS.defaults.plugins.legend.labels.generateLabels(chart);
+
+            return baseItems.flatMap((item) => {
+              const linhaConfig = linhas[item.datasetIndex];
+
+              if (linhaConfig?.limiar == null) {
+                return [item];
+              }
+
+              const corAbaixo = linhaConfig.corAbaixo ?? COR_VERDE_PADRAO;
+              const corAcima =
+                linhaConfig.corAcima ?? linhaConfig.cor ?? COR_VERMELHA_PADRAO;
+
+              return [
+                {
+                  ...item,
+                  text: linhaConfig.labelAbaixo ?? "Dentro / Abaixo da média",
+                  fillStyle: corAbaixo,
+                  strokeStyle: corAbaixo,
+                },
+                {
+                  ...item,
+                  text: linhaConfig.labelAcima ?? "Acima da média",
+                  fillStyle: corAcima,
+                  strokeStyle: corAcima,
+                },
+              ];
+            });
+          },
+        },
+      },
     },
     scales: {
       y: {
         beginAtZero: true,
         max: max,
-        ticks: { callback: (valor) => valor + " " + unidade },
+        ticks: { callback: (valor) => `${valor} ${unidade}`.trim() },
       },
     },
   };
