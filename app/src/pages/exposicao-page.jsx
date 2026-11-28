@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Info } from "lucide-react";
 
 const HARDWARE_VAZIO = {
   specs: {
@@ -108,7 +109,7 @@ export default function ExposicaoPage() {
   const dadosEvolucaoAtual =
     (porticoSelecionado && evolucaoPorPortico[porticoSelecionado]) || [];
 
-const resumoPortico = (() => {
+  const resumoPortico = (() => {
     const totais = dadosHardwareAtual?.totais;
 
     if (!porticoSelecionado || !totais) {
@@ -141,9 +142,43 @@ const resumoPortico = (() => {
             Período: {labelPeriodoAtual}
             {porticoSelecionado ? ` • Pórtico: ${porticoSelecionado}` : ""}
           </h2>
-          <h1 className="font-heading text-xl font-semibold">
-            Exposição de Veículos nos Pórticos
-          </h1>
+
+          <div className="flex items-center gap-2">
+            <h1 className="font-heading text-xl font-semibold">
+              Exposição de Veículos nos Pórticos
+            </h1>
+
+            <Dialog>
+              <DialogTrigger
+                render={
+                  <button
+                    type="button"
+                    aria-label="Entenda o conceito de Exposição de Veículos nos Pórticos"
+                    className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-full p-1"
+                  >
+                    <Info className="h-4 w-4" />
+                  </button>
+                }
+              />
+
+              <DialogContent className="sm:max-w-md">
+                <DialogHeader>
+                  <h2 className="font-bold text-lg">
+                    O que é Exposição de Veículos nos Pórticos?
+                  </h2>
+                </DialogHeader>
+
+                <div className="space-y-3 text-sm text-muted-foreground leading-relaxed">
+                  <p>
+                    Representa o <strong className="text-foreground">volume de veículos</strong> (passeio, comerciais e motos) detectados passando pelos pórticos de monitoramento durante falhas ou irregularidades do servidor.
+                  </p>
+                  <p>
+                    Esse indicador permite dimensionar o impacto operacional de cada incidente de hardware (CPU, RAM, SWAP, disco ou rede) sobre o fluxo viário monitorado no período selecionado.
+                  </p>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -253,9 +288,8 @@ const resumoPortico = (() => {
         </div>
       ) : (
         <div
-          className={`flex flex-col gap-4 transition-opacity duration-200 ${
-            isLoading ? "opacity-50 pointer-events-none" : "opacity-100"
-          }`}
+          className={`flex flex-col gap-4 transition-opacity duration-200 ${isLoading ? "opacity-50 pointer-events-none" : "opacity-100"
+            }`}
         >
           {/* 1. TOPO: KPIs */}
           <ResumoCards resumo={resumoPortico} />
