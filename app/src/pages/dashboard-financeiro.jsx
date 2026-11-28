@@ -109,25 +109,15 @@ export default function DashboardFinanceiro() {
     (porticoSelecionado && evolucaoPorPortico[porticoSelecionado]) || [];
 
 const resumoPortico = (() => {
-    const componentes = dadosHardwareAtual?.componentes ?? [];
+    const totais = dadosHardwareAtual?.totais;
 
-    if (!porticoSelecionado || componentes.length === 0) {
+    if (!porticoSelecionado || !totais) {
       return {
         ...resumo,
         portico: porticoSelecionado || null,
         variacaoPct: dadosHardwareAtual?.variacaoPct ?? null,
       };
     }
-
-    const totais = componentes.reduce(
-      (acc, comp) => ({
-        total: acc.total + (comp.veiculos || 0),
-        comerciais: acc.comerciais + (comp.detalhes?.comerciais || 0),
-        passeios: acc.passeios + (comp.detalhes?.passeios || 0),
-        motos: acc.motos + (comp.detalhes?.motos || 0),
-      }),
-      { total: 0, comerciais: 0, passeios: 0, motos: 0 }
-    );
 
     return {
       ...resumo,

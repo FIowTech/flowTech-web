@@ -1022,6 +1022,54 @@ function keyDentroDoIntervalo(key, inicio, fim) {
   return dataArquivo >= inicioComMargem && dataArquivo <= fimComMargem;
 }
 
+function consolidarIntervalosPortico(eventos) {
+  if (!eventos || eventos.length === 0) {
+    return { total: 0, comerciais: 0, passeios: 0, motos: 0, minutos: 0 };
+  }
+
+  const ordenados = [...eventos].sort((a, b) => a.inicio - b.inicio);
+  const fundidos = [{ ...ordenados[0] }];
+
+  for (let i = 1; i < ordenados.length; i++) {
+    const atual = ordenados[i];
+    const ultimo = fundidos[fundidos.length - 1];
+
+    if (atual.inicio <= ultimo.fim) {
+      if (atual.fim <= ultimo.fim) {
+        // Totalmente contida na falha anterior: mantém o maior volume registrado na janela
+        ultimo.total = Math.max(ultimo.total, atual.total);
+        ultimo.comerciais = Math.max(ultimo.comerciais, atual.comerciais);
+        ultimo.passeios = Math.max(ultimo.passeios, atual.passeios);
+        ultimo.motos = Math.max(ultimo.motos, atual.motos);
+      } else {
+        // Sobreposição parcial: soma apenas a fração de tempo que excede a falha anterior
+        const duracaoAtual = Math.max(1, atual.fim - atual.inicio);
+        const duracaoExcedente = atual.fim - ultimo.fim;
+        const fator = duracaoExcedente / duracaoAtual;
+
+        ultimo.fim = atual.fim;
+        ultimo.total += Math.round(atual.total * fator);
+        ultimo.comerciais += Math.round(atual.comerciais * fator);
+        ultimo.passeios += Math.round(atual.passeios * fator);
+        ultimo.motos += Math.round(atual.motos * fator);
+      }
+    } else {
+      fundidos.push({ ...atual });
+    }
+  }
+
+  return fundidos.reduce(
+    (acc, item) => ({
+      total: acc.total + item.total,
+      comerciais: acc.comerciais + item.comerciais,
+      passeios: acc.passeios + item.passeios,
+      motos: acc.motos + item.motos,
+      minutos: acc.minutos + Math.max(0, (item.fim - item.inicio) / 60_000),
+    }),
+    { total: 0, comerciais: 0, passeios: 0, motos: 0, minutos: 0 },
+  );
+}
+
 async function exposicao(embarcados, periodo = "mes-atual") {
   const { inicio, fim, inicioAnterior, fimAnterior } =
     obterPeriodoExposicao(periodo);
@@ -1115,6 +1163,8 @@ async function exposicao(embarcados, periodo = "mes-atual") {
     const porPorticoAnterior = new Map();
     const porPorticoComponente = new Map();
     const porPorticoDia = new Map();
+    const intervalosAtualPorPortico = new Map();
+    const intervalosAnteriorPorPortico = new Map();
 
     for (const falha of falhas) {
       let mac;
@@ -1137,41 +1187,54 @@ async function exposicao(embarcados, periodo = "mes-atual") {
 
       const portico = infoEmb.portico;
       const veiculos = Number(falha.trafego_total) || 0;
-
-      // Acumula no período anterior equivalente
-      if (dtFim >= inicioAnterior && dtInicio <= fimAnterior) {
-        totalAnterior += veiculos;
-        porPorticoAnterior.set(
-          portico,
-          (porPorticoAnterior.get(portico) || 0) + veiculos,
-        );
-      }
-
-      // Só segue para os detalhes se estiver dentro do período atual
-      if (!(dtFim >= inicio && dtInicio <= fim)) continue;
-
-      const compChave = String(falha.componente || "outros").toLowerCase();
-      const compNome =
-        NOMES_COMPONENTES_EXIBICAO[compChave] || compChave.toUpperCase();
-
       const comerciais = Number(falha.trafego_comercial) || 0;
       const passeios = Number(falha.trafego_passeio) || 0;
       const motos = Number(falha.trafego_moto) || 0;
+      const duracaoTotalMs = Math.max(1, dtFim.getTime() - dtInicio.getTime());
 
-      const inicioEfetivo = dtInicio < inicio ? inicio : dtInicio;
-      const fimEfetivo = dtFim > fim ? fim : dtFim;
-      const duracaoMin = Math.max(
-        0,
-        (fimEfetivo.getTime() - inicioEfetivo.getTime()) / 60_000,
-      );
+      // 1. Registra intervalo no período anterior equivalente
+      if (dtFim >= inicioAnterior && dtInicio <= fimAnterior) {
+        const iniAnt = Math.max(dtInicio.getTime(), inicioAnterior.getTime());
+        const fimAnt = Math.min(dtFim.getTime(), fimAnterior.getTime());
+        const fatorAnt = Math.min(1, Math.max(0, (fimAnt - iniAnt) / duracaoTotalMs));
 
-      totalGeral += veiculos;
-      totalComerciais += comerciais;
-      totalPasseios += passeios;
-      totalMotos += motos;
-      totalMinutosIndisponiveis += duracaoMin;
+        const listaAnt = intervalosAnteriorPorPortico.get(portico) || [];
+        listaAnt.push({
+          inicio: iniAnt,
+          fim: fimAnt,
+          total: Math.round(veiculos * fatorAnt),
+          comerciais: Math.round(comerciais * fatorAnt),
+          passeios: Math.round(passeios * fatorAnt),
+          motos: Math.round(motos * fatorAnt),
+        });
+        intervalosAnteriorPorPortico.set(portico, listaAnt);
+      }
 
-      porPortico.set(portico, (porPortico.get(portico) || 0) + veiculos);
+      // 2. Só segue para os detalhes se estiver dentro do período atual
+      if (!(dtFim >= inicio && dtInicio <= fim)) continue;
+
+      const iniAtual = Math.max(dtInicio.getTime(), inicio.getTime());
+      const fimAtual = Math.min(dtFim.getTime(), fim.getTime());
+      const fatorAtual = Math.min(1, Math.max(0, (fimAtual - iniAtual) / duracaoTotalMs));
+      const duracaoMin = Math.max(0, (fimAtual - iniAtual) / 60_000);
+
+      const eventoAtual = {
+        inicio: iniAtual,
+        fim: fimAtual,
+        total: Math.round(veiculos * fatorAtual),
+        comerciais: Math.round(comerciais * fatorAtual),
+        passeios: Math.round(passeios * fatorAtual),
+        motos: Math.round(motos * fatorAtual),
+      };
+
+      const listaAtual = intervalosAtualPorPortico.get(portico) || [];
+      listaAtual.push(eventoAtual);
+      intervalosAtualPorPortico.set(portico, listaAtual);
+
+      // Agregação individual por componente (para o gráfico de rosca)
+      const compChave = String(falha.componente || "outros").toLowerCase();
+      const compNome =
+        NOMES_COMPONENTES_EXIBICAO[compChave] || compChave.toUpperCase();
 
       const compMap = porPorticoComponente.get(portico) || new Map();
       const atualComp = compMap.get(compNome) || {
@@ -1186,10 +1249,10 @@ async function exposicao(embarcados, periodo = "mes-atual") {
         encerradas: 0,
       };
 
-      atualComp.veiculos += veiculos;
-      atualComp.comerciais += comerciais;
-      atualComp.passeios += passeios;
-      atualComp.motos += motos;
+      atualComp.veiculos += eventoAtual.total;
+      atualComp.comerciais += eventoAtual.comerciais;
+      atualComp.passeios += eventoAtual.passeios;
+      atualComp.motos += eventoAtual.motos;
       atualComp.minutos += duracaoMin;
       atualComp.ocorrencias += 1;
       if (falha.em_andamento) {
@@ -1201,8 +1264,9 @@ async function exposicao(embarcados, periodo = "mes-atual") {
       compMap.set(compNome, atualComp);
       porPorticoComponente.set(portico, compMap);
 
+      // Agrupa intervalos por dia para também deduplicar o gráfico de evolução
       const fuso = fusoEtlHoras();
-      const dtLocal = new Date(dtInicio.getTime() + fuso * 3_600_000);
+      const dtLocal = new Date(iniAtual + fuso * 3_600_000);
       const diaChave = `${doisDigitos(dtLocal.getUTCDate())}/${doisDigitos(
         dtLocal.getUTCMonth() + 1,
       )}`;
@@ -1211,13 +1275,31 @@ async function exposicao(embarcados, periodo = "mes-atual") {
       const diaMap = porPorticoDia.get(portico) || new Map();
       const atualDia = diaMap.get(ordemDia) || {
         data: diaChave,
-        total: 0,
-        comerciais: 0,
+        eventos: [],
       };
-      atualDia.total += veiculos;
-      atualDia.comerciais += comerciais;
+      atualDia.eventos.push(eventoAtual);
       diaMap.set(ordemDia, atualDia);
       porPorticoDia.set(portico, diaMap);
+    }
+
+    // Consolida intervalos sem duplicar veículos/minutos em falhas simultâneas
+    for (const [portico, lista] of intervalosAnteriorPorPortico.entries()) {
+      const consolidadoAnt = consolidarIntervalosPortico(lista);
+      totalAnterior += consolidadoAnt.total;
+      porPorticoAnterior.set(portico, consolidadoAnt.total);
+    }
+
+    const consolidadoAtualPorPortico = new Map();
+    for (const [portico, lista] of intervalosAtualPorPortico.entries()) {
+      const consolidado = consolidarIntervalosPortico(lista);
+      consolidadoAtualPorPortico.set(portico, consolidado);
+
+      totalGeral += consolidado.total;
+      totalComerciais += consolidado.comerciais;
+      totalPasseios += consolidado.passeios;
+      totalMotos += consolidado.motos;
+      totalMinutosIndisponiveis += consolidado.minutos;
+      porPortico.set(portico, consolidado.total);
     }
 
     let variacaoPct = null;
@@ -1226,7 +1308,6 @@ async function exposicao(embarcados, periodo = "mes-atual") {
         variacaoPct = -100;
       } else {
         const bruto = ((totalGeral - totalAnterior) / totalAnterior) * 100;
-        // Mantém 2 casas decimais (ex: -99.98) para não arredondar falsamente para -100
         variacaoPct = Number(bruto.toFixed(2));
       }
     }
@@ -1247,7 +1328,7 @@ async function exposicao(embarcados, periodo = "mes-atual") {
         Math.round(
           ((minutosTotaisPeriodo - totalMinutosIndisponiveis) /
             minutosTotaisPeriodo) *
-          100,
+            100,
         ),
       ),
     );
@@ -1279,16 +1360,21 @@ async function exposicao(embarcados, periodo = "mes-atual") {
           };
         });
 
-      const totalPorticoAtual = porPortico.get(portico) || 0;
+      const totaisPortico = consolidadoAtualPorPortico.get(portico) || {
+        total: 0,
+        comerciais: 0,
+        passeios: 0,
+        motos: 0,
+      };
       const totalPorticoAnt = porPorticoAnterior.get(portico) || 0;
 
       let variacaoPortico = null;
       if (totalPorticoAnt > 0) {
-        if (totalPorticoAtual === 0) {
+        if (totaisPortico.total === 0) {
           variacaoPortico = -100;
         } else {
           const bruto =
-            ((totalPorticoAtual - totalPorticoAnt) / totalPorticoAnt) * 100;
+            ((totaisPortico.total - totalPorticoAnt) / totalPorticoAnt) * 100;
           variacaoPortico = Number(bruto.toFixed(2));
         }
       }
@@ -1296,13 +1382,26 @@ async function exposicao(embarcados, periodo = "mes-atual") {
       hardwarePorPortico[portico] = {
         specs: infoEmb.specs,
         variacaoPct: variacaoPortico,
+        totais: {
+          total: totaisPortico.total,
+          comerciais: totaisPortico.comerciais,
+          passeios: totaisPortico.passeios,
+          motos: totaisPortico.motos,
+        },
         componentes,
       };
 
       const diaMap = porPorticoDia.get(portico) || new Map();
       evolucaoPorPortico[portico] = [...diaMap.entries()]
         .sort(([a], [b]) => a.localeCompare(b))
-        .map(([, ponto]) => ponto);
+        .map(([, diaObj]) => {
+          const consolidadoDia = consolidarIntervalosPortico(diaObj.eventos);
+          return {
+            data: diaObj.data,
+            total: consolidadoDia.total,
+            comerciais: consolidadoDia.comerciais,
+          };
+        });
     }
 
     return {
