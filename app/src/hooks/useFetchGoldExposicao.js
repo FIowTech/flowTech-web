@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/store/auth-store";
 
+
 const RESUMO_VAZIO = {
   total: "0",
   comerciais: "0",
@@ -63,7 +64,9 @@ export function useFetchGoldExposicao(periodo = "mes-atual") {
           setError(err.message || "Erro ao carregar exposição.");
         }
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
       }
     }
 

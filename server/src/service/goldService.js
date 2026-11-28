@@ -842,24 +842,59 @@ function obterPeriodoExposicao(periodo, agora = new Date()) {
   const dataLocalEtl = new Date(agora.getTime() + fuso * 3_600_000);
 
   let inicioLocal;
+  let fimLocal = dataLocalEtl;
+  let inicioAnteriorLocal;
+  let fimAnteriorLocal;
   let dias;
 
   if (periodo === "mes-atual") {
-    inicioLocal = new Date(
-      Date.UTC(dataLocalEtl.getUTCFullYear(), dataLocalEtl.getUTCMonth(), 1),
+    const ano = dataLocalEtl.getUTCFullYear();
+    const mes = dataLocalEtl.getUTCMonth();
+    const diaAtual = dataLocalEtl.getUTCDate();
+
+    inicioLocal = new Date(Date.UTC(ano, mes, 1));
+    dias = diaAtual;
+
+    // Mesmo intervalo de dias no mês anterior (limitado ao último dia daquele mês)
+    const ultimoDiaMesAnterior = new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+    const diaEquivalente = Math.min(diaAtual, ultimoDiaMesAnterior);
+
+    inicioAnteriorLocal = new Date(Date.UTC(ano, mes - 1, 1));
+    fimAnteriorLocal = new Date(
+      Date.UTC(
+        ano,
+        mes - 1,
+        diaEquivalente,
+        dataLocalEtl.getUTCHours(),
+        dataLocalEtl.getUTCMinutes(),
+        dataLocalEtl.getUTCSeconds(),
+        dataLocalEtl.getUTCMilliseconds(),
+      ),
     );
-    dias = dataLocalEtl.getUTCDate();
+  } else if (periodo === "ultimo-mes") {
+    const ano = dataLocalEtl.getUTCFullYear();
+    const mes = dataLocalEtl.getUTCMonth();
+
+    // Mês anterior completo
+    inicioLocal = new Date(Date.UTC(ano, mes - 1, 1));
+    fimLocal = new Date(Date.UTC(ano, mes, 0, 23, 59, 59, 999));
+    dias = fimLocal.getUTCDate();
+
+    // Mês retrasado completo
+    inicioAnteriorLocal = new Date(Date.UTC(ano, mes - 2, 1));
+    fimAnteriorLocal = new Date(Date.UTC(ano, mes - 1, 0, 23, 59, 59, 999));
   } else {
     const mapaDias = {
       atual: 1,
       "7d": 7,
       "15d": 15,
       "30d": 30,
+      "90d": 90,
     };
 
     if (!(periodo in mapaDias)) {
       throw new ErroValidacao(
-        "Período inválido. Use mes-atual, atual, 7d, 15d ou 30d.",
+        "Período inválido. Use mes-atual, ultimo-mes, atual, 7d, 15d, 30d ou 90d.",
       );
     }
 
@@ -872,10 +907,28 @@ function obterPeriodoExposicao(periodo, agora = new Date()) {
       ),
     );
     inicioLocal.setUTCDate(inicioLocal.getUTCDate() - (dias - 1));
+
+    // Janela imediatamente anterior com a mesma quantidade de dias
+    fimAnteriorLocal = new Date(inicioLocal.getTime() - 1);
+    inicioAnteriorLocal = new Date(
+      inicioLocal.getTime() - dias * 86_400_000,
+    );
   }
 
   const inicio = new Date(inicioLocal.getTime() - fuso * 3_600_000);
-  return { inicio, fim: agora, dias };
+  const fim =
+    periodo === "ultimo-mes"
+      ? new Date(fimLocal.getTime() - fuso * 3_600_000)
+      : agora;
+
+  const inicioAnterior = new Date(
+    inicioAnteriorLocal.getTime() - fuso * 3_600_000,
+  );
+  const fimAnterior = new Date(
+    fimAnteriorLocal.getTime() - fuso * 3_600_000,
+  );
+
+  return { inicio, fim, inicioAnterior, fimAnterior, dias };
 }
 
 function prefixosDiariosFalhas(prefixoBase, inicio, fim) {
@@ -913,6 +966,62 @@ function formatarNumeroPtBr(valor) {
   return Math.round(valor || 0).toLocaleString("pt-BR");
 }
 
+// Cache imutável para arquivos JSON já encerrados (nunca mudam no S3)
+const cacheArquivosEncerrados = new Map();
+
+async function lerArquivoFalha(key) {
+  const isEncerrada = key.includes("/encerradas/");
+
+  if (isEncerrada && cacheArquivosEncerrados.has(key)) {
+    return cacheArquivosEncerrados.get(key);
+  }
+
+  const conteudo = await s3.getObject(key);
+  const lista = Array.isArray(conteudo) ? conteudo : conteudo ? [conteudo] : [];
+
+  if (isEncerrada) {
+    if (cacheArquivosEncerrados.size > 10_000) {
+      const primeiraChave = cacheArquivosEncerrados.keys().next().value;
+      cacheArquivosEncerrados.delete(primeiraChave);
+    }
+    cacheArquivosEncerrados.set(key, lista);
+  }
+
+  return lista;
+}
+
+// Substitui prefixosHorasFalhas: gera 1 prefixo por ano (varre dia e hora de uma vez)
+function prefixosAnuaisFalhas(prefixoBase, inicio, fim) {
+  const fuso = fusoEtlHoras();
+  const anoInicio = new Date(inicio.getTime() + fuso * 3_600_000).getUTCFullYear();
+  const anoFim = new Date(fim.getTime() + fuso * 3_600_000).getUTCFullYear();
+
+  const prefixos = [];
+  for (let ano = anoInicio; ano <= anoFim; ano++) {
+    prefixos.push(`${prefixoBase}ano=${ano}/`);
+  }
+
+  return prefixos;
+}
+
+// Filtra pela data da pasta no caminho do S3 antes de baixar o arquivo
+function keyDentroDoIntervalo(key, inicio, fim) {
+  const match = key.match(/ano=(\d{4})\/(?:mes=(\d{2})\/)?dia=(\d{1,3})\//);
+  if (!match) return true;
+
+  const [, ano, mes, dia] = match;
+  const fuso = fusoEtlHoras();
+
+  // Suporta tanto ano/mes/dia quanto ano/dia (dia juliano)
+  const dataArquivo = mes
+    ? new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia)) - fuso * 3_600_000)
+    : new Date(Date.UTC(Number(ano), 0, Number(dia)) - fuso * 3_600_000);
+
+  const inicioComMargem = new Date(inicio.getTime() - 86_400_000);
+  const fimComMargem = new Date(fim.getTime() + 86_400_000);
+  return dataArquivo >= inicioComMargem && dataArquivo <= fimComMargem;
+}
+
 async function exposicao(embarcados, periodo = "mes-atual") {
   const { inicio, fim } = obterPeriodoExposicao(periodo);
 
@@ -941,45 +1050,55 @@ async function exposicao(embarcados, periodo = "mes-atual") {
 
   return comCache(chaveCache, async () => {
     const prefixoAtivas = `${PASTA_FALHAS_TRAFEGO}em_andamento/`;
-    const prefixosEncerradas = prefixosDiariosFalhas(
+    const prefixosEncerradas = prefixosAnuaisFalhas(
       `${PASTA_FALHAS_TRAFEGO}encerradas/`,
       inicio,
       fim,
     );
 
-    // Lista ativas + partições diárias de encerradas em paralelo
+    // 1. Lista em_andamento + ano(s) de encerradas em paralelo
     const listasObjetos = await mapaComLimite(
       [prefixoAtivas, ...prefixosEncerradas],
       6,
       async (prefixo) => s3.listObjects(prefixo),
     );
 
+    const macsSet = new Set(macsEmpresa.keys());
+
+    // 2. Filtra por extensão, MAC e data da pasta ANTES de baixar qualquer JSON
     const objetosJson = listasObjetos
       .flat()
-      .filter((obj) => obj.Key?.endsWith(".json"))
       .filter((obj) => {
-        const nomeArquivo = obj.Key.split("/").pop();
-        return [...macsEmpresa.keys()].some((mac) =>
-          nomeArquivo.startsWith(`${mac}_`),
-        );
+        const key = obj.Key;
+        if (!key || !key.endsWith(".json")) return false;
+
+        const nomeArquivo = key.split("/").pop();
+        const macArquivo = nomeArquivo.split("_")[0];
+        if (!macsSet.has(macArquivo)) return false;
+
+        if (key.includes("/encerradas/")) {
+          return keyDentroDoIntervalo(key, inicio, fim);
+        }
+        return true;
       });
 
+    // 3. Baixa com concorrência maior e reaproveita o cache de encerradas
     const arquivosLidos = await mapaComLimite(
       objetosJson,
-      8,
-      async (obj) => {
-        const conteudo = await s3.getObject(obj.Key);
-        return Array.isArray(conteudo) ? conteudo : conteudo ? [conteudo] : [];
-      },
+      25,
+      async (obj) => lerArquivoFalha(obj.Key),
     );
 
     const falhas = arquivosLidos.flat().filter((f) => {
       if (!f || !f.endereco_mac || !f.data_inicio) return false;
       const dtInicio = converterTimestampETL(f.data_inicio);
-      const dtFim = f.data_fim ? converterTimestampETL(f.data_fim) : fim;
+      const dtFim = f.data_fim
+        ? converterTimestampETL(f.data_fim)
+        : f.em_andamento
+          ? fim
+          : dtInicio;
       if (!dtInicio || !dtFim) return false;
 
-      // Mantém falhas que interceptam o período selecionado
       return dtFim >= inicio && dtInicio <= fim;
     });
 
@@ -1016,7 +1135,11 @@ async function exposicao(embarcados, periodo = "mes-atual") {
       const motos = Number(falha.trafego_moto) || 0;
 
       const dtInicio = converterTimestampETL(falha.data_inicio);
-      const dtFim = falha.data_fim ? converterTimestampETL(falha.data_fim) : fim;
+      const dtFim = falha.data_fim
+        ? converterTimestampETL(falha.data_fim)
+        : falha.em_andamento
+          ? fim
+          : dtInicio;
       const inicioEfetivo = dtInicio < inicio ? inicio : dtInicio;
       const fimEfetivo = dtFim > fim ? fim : dtFim;
       const duracaoMin = Math.max(
@@ -1030,12 +1153,9 @@ async function exposicao(embarcados, periodo = "mes-atual") {
       totalMotos += motos;
       totalMinutosIndisponiveis += duracaoMin;
 
-      // 1. Ranking por pórtico
       porPortico.set(portico, (porPortico.get(portico) || 0) + veiculos);
 
-      // 2. Componentes por pórtico
-      const compMap =
-        porPorticoComponente.get(portico) || new Map();
+      const compMap = porPorticoComponente.get(portico) || new Map();
       const atualComp = compMap.get(compNome) || {
         componente: compNome,
         veiculos: 0,
@@ -1063,7 +1183,6 @@ async function exposicao(embarcados, periodo = "mes-atual") {
       compMap.set(compNome, atualComp);
       porPorticoComponente.set(portico, compMap);
 
-      // 3. Evolução diária (DD/MM)
       const fuso = fusoEtlHoras();
       const dtLocal = new Date(dtInicio.getTime() + fuso * 3_600_000);
       const diaChave = `${doisDigitos(dtLocal.getUTCDate())}/${doisDigitos(
@@ -1083,14 +1202,12 @@ async function exposicao(embarcados, periodo = "mes-atual") {
       porPorticoDia.set(portico, diaMap);
     }
 
-    // Ordena ranking decrescente
     const ranking = [...porPortico.entries()]
       .map(([portico, veiculos]) => ({ portico, veiculos }))
       .sort((a, b) => b.veiculos - a.veiculos);
 
     const maiorPortico = ranking.length > 0 ? ranking[0].portico : "-";
 
-    // Cobertura operacional estimada no período
     const minutosTotaisPeriodo =
       Math.max(1, macsEmpresa.size) *
       ((fim.getTime() - inicio.getTime()) / 60_000);
@@ -1106,7 +1223,6 @@ async function exposicao(embarcados, periodo = "mes-atual") {
       ),
     );
 
-    // Monta hardwarePorPortico e evolucaoPorPortico
     const hardwarePorPortico = {};
     const evolucaoPorPortico = {};
 
