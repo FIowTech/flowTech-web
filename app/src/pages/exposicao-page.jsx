@@ -189,11 +189,11 @@ export default function ExposicaoPage() {
               onValueChange={setPorticoSelecionado}
               disabled={isLoading}
             >
-              <SelectTrigger className="w-[180px] cursor-pointer">
+              <SelectTrigger className="w-[180px] cursor-pointer bg-white dark:bg-white text-zinc-950">
                 <SelectValue placeholder="Selecione um pórtico" />
               </SelectTrigger>
 
-              <SelectContent>
+              <SelectContent className="bg-white dark:bg-white text-zinc-950">
                 {ranking.map((item) => (
                   <SelectItem key={item.portico} value={item.portico}>
                     {item.portico}
