@@ -87,13 +87,53 @@ export function GraficoLinha({ labels, linhas, unidade = "", max, area }) {
     },
     plugins: {
       legend: {
-        display: linhas.length > 1,
+        display: linhas.length > 1 || linhas.some((l) => l.limiar != null),
+        onClick: (_e, legendItem, legend) => {
+          const index = legendItem.datasetIndex;
+          const ci = legend.chart;
+          if (ci.isDatasetVisible(index)) {
+            ci.hide(index);
+          } else {
+            ci.show(index);
+          }
+        },
         labels: {
           usePointStyle: true,
           pointStyle: "circle",
           boxWidth: 8,
           boxHeight: 8,
           padding: 16,
+          generateLabels: (chart) => {
+            const baseItems =
+              ChartJS.defaults.plugins.legend.labels.generateLabels(chart);
+
+            return baseItems.flatMap((item) => {
+              const linhaConfig = linhas[item.datasetIndex];
+
+              if (linhaConfig?.limiar == null) {
+                return [item];
+              }
+
+              const corAbaixo = linhaConfig.corAbaixo ?? COR_VERDE_PADRAO;
+              const corAcima =
+                linhaConfig.corAcima ?? linhaConfig.cor ?? COR_VERMELHA_PADRAO;
+
+              return [
+                {
+                  ...item,
+                  text: linhaConfig.labelAbaixo ?? "Dentro / Abaixo da média",
+                  fillStyle: corAbaixo,
+                  strokeStyle: corAbaixo,
+                },
+                {
+                  ...item,
+                  text: linhaConfig.labelAcima ?? "Acima da média",
+                  fillStyle: corAcima,
+                  strokeStyle: corAcima,
+                },
+              ];
+            });
+          },
         },
       },
     },
