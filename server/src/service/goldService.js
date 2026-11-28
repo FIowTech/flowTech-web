@@ -9,7 +9,7 @@ const PASTA_GOLD = (process.env.GOLD_PREFIXO ?? "03-gold/metricas/").replace(/\/
 const HORAS_ATRAS = Number(process.env.GOLD_HORAS_ATRAS ?? 3);
 const TTL_MS = Number(process.env.GOLD_CACHE_SEGUNDOS ?? 15) * 1000;
 
-class ErroValidacao extends Error {}
+class ErroValidacao extends Error { }
 
 // ---------- MAC ----------
 
@@ -69,11 +69,11 @@ function prefixosDasUltimasHoras(
 
     prefixos.push(
       `${PASTA_GOLD}` +
-        `ano=${d.getUTCFullYear()}/` +
-        `mes=${doisDigitos(d.getUTCMonth() + 1)}/` +
-        `dia=${doisDigitos(d.getUTCDate())}/` +
-        `hora=${doisDigitos(d.getUTCHours())}/` +
-        `${mac}_`,
+      `ano=${d.getUTCFullYear()}/` +
+      `mes=${doisDigitos(d.getUTCMonth() + 1)}/` +
+      `dia=${doisDigitos(d.getUTCDate())}/` +
+      `hora=${doisDigitos(d.getUTCHours())}/` +
+      `${mac}_`,
     );
   }
 
@@ -231,7 +231,7 @@ function extrairMetricas(componente) {
     .map(([chave, metrica]) => {
       const valor =
         metrica.valor_pct !== null &&
-        metrica.valor_pct !== undefined
+          metrica.valor_pct !== undefined
           ? metrica.valor_pct
           : metrica.valor;
 
@@ -485,14 +485,14 @@ async function serie(
     },
   );
 }
-   function normalizarSituacao(situacao) {
-   if (!situacao) return null;
+function normalizarSituacao(situacao) {
+  if (!situacao) return null;
 
-   return String(situacao)
-     .normalize("NFD")
-     .replace(/[\u0300-\u036f]/g, "")
-     .toLowerCase();
-  }
+  return String(situacao)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
 
 function obterPeriodo(periodo, agora = new Date()) {
   const dias = {
@@ -565,10 +565,10 @@ function prefixosDoPeriodo(
   while (cursor.getTime() <= finalLocal.getTime()) {
     prefixos.push(
       `${PASTA_GOLD}` +
-        `ano=${cursor.getUTCFullYear()}/` +
-        `mes=${doisDigitos(cursor.getUTCMonth() + 1)}/` +
-        `dia=${doisDigitos(cursor.getUTCDate())}/` +
-        `hora=${doisDigitos(cursor.getUTCHours())}/`,
+      `ano=${cursor.getUTCFullYear()}/` +
+      `mes=${doisDigitos(cursor.getUTCMonth() + 1)}/` +
+      `dia=${doisDigitos(cursor.getUTCDate())}/` +
+      `hora=${doisDigitos(cursor.getUTCHours())}/`,
     );
 
     // Próxima hora
@@ -677,155 +677,155 @@ function contarSituacoes(registros) {
 }
 
 async function alertasComponentes(
-    embarcados,
-    periodo = "atual",
-  ) {
-    if (!["atual", "7d", "15d", "30d"].includes(periodo)) {
-      throw new ErroValidacao(
-        "Período inválido. Use atual, 7d, 15d ou 30d.",
-      );
-    }
-
-    const { inicio, fim } = obterPeriodo(periodo);
-
-    const prefixoTeste =
-      "03-gold/ano=2026/mes=11/dia=21/";
-
-    const testeS3 = await s3.listObjects(prefixoTeste);
-
-    console.log("[TESTE S3] Prefixo diário:", prefixoTeste);
-    console.log("[TESTE S3] Resultado:", testeS3);
-    console.log("[TESTE S3] Quantidade:", testeS3?.length);
-    const prefixos = prefixosDoPeriodo(periodo);
-
-    // Lista os arquivos de cada dia.
-    const objetosPorPrefixo = await mapaComLimite(
-      prefixos,
-      5,
-      async (prefixo) => s3.listObjects(prefixo),
+  embarcados,
+  periodo = "atual",
+) {
+  if (!["atual", "7d", "15d", "30d"].includes(periodo)) {
+    throw new ErroValidacao(
+      "Período inválido. Use atual, 7d, 15d ou 30d.",
     );
-
-    const objetos = objetosPorPrefixo.flat();
-    console.log("[Gold Alertas] Prefixos:", prefixos);
-    console.log("[Gold Alertas] Objetos encontrados:", objetos.length);
-    console.log(
-      "[Gold Alertas] Arquivos:",
-      objetos.map((objeto) => objeto.Key),
-    );
-
-    // Mapeia os MACs para os servidores cadastrados
-    const embarcadosNormalizados = embarcados.map(
-      (embarcado) => ({
-        ...embarcado,
-        macNormalizado: normalizarMac(
-          embarcado.endereco_mac,
-        ),
-      }),
-    );
-
-    const macs = new Set(
-      embarcadosNormalizados.map(
-        (embarcado) => embarcado.macNormalizado,
-      ),
-    );
-
-    // Seleciona apenas arquivos dos servidores solicitados
-    const objetosFiltrados = objetos.filter(
-      (objeto) => {
-        const nomeArquivo = objeto.Key.split("/").pop();
-
-        return [...macs].some((mac) =>
-          nomeArquivo.startsWith(`${mac}_`),
-        );
-      },
-    );
-    console.log(
-      "[Gold Alertas] Arquivos filtrados por MAC:",
-      objetosFiltrados.length,
-    );
-
-    const registrosPorArquivo =
-      await mapaComLimite(
-        objetosFiltrados,
-        8,
-        async (objeto) => {
-          const conteudo = await s3.getObject(
-            objeto.Key,
-          );
-
-          return normalizarRegistros(conteudo);
-        },
-      );
-
-    const registros = ordenarRegistros(
-      registrosPorArquivo
-        .flat()
-        .filter((registro) =>
-          registroDentroDoPeriodo(
-            registro,
-            inicio,
-            fim,
-          ),
-        ),
-    );
-
-    // Evita duplicidade de timestamp por servidor
-    const registrosUnicos = new Map();
-
-    for (const registro of registros) {
-      const mac = normalizarMac(
-        registro.endereco_mac,
-      );
-
-      const chave = `${mac}|${registro.timestamp}`;
-
-      registrosUnicos.set(chave, registro);
-    }
-
-    const registrosFinal = [
-      ...registrosUnicos.values(),
-    ];
-
-    console.log(
-      "[Gold Alertas] Registros dentro do período:",
-      registrosFinal.length,
-    );
-
-    console.log(
-      "[Gold Alertas] Situações encontradas:",
-      registrosFinal.map((registro) => ({
-        timestamp: registro.timestamp,
-        mac: registro.endereco_mac,
-        cpu: registro.componentes?.cpu?.situacao,
-        ram: registro.componentes?.ram?.situacao,
-        disco: registro.componentes?.disco?.situacao,
-        rede: registro.componentes?.rede?.situacao,
-      })),
-    );
-
-    const contagem = contarSituacoes(
-      registrosFinal,
-    );
-
-    const totalAlertas = COMPONENTES.reduce(
-      (total, componente) =>
-        total + contagem[componente].total,
-      0,
-    );
-
-    return {
-      periodo,
-      inicio: inicio.toISOString(),
-      fim: fim.toISOString(),
-      total_alertas: totalAlertas,
-      componentes: COMPONENTES.map((nome) => ({
-        nome,
-        ...contagem[nome],
-      })),
-    };
   }
 
-  const PASTA_FALHAS_TRAFEGO = (
+  const { inicio, fim } = obterPeriodo(periodo);
+
+  const prefixoTeste =
+    "03-gold/ano=2026/mes=11/dia=21/";
+
+  const testeS3 = await s3.listObjects(prefixoTeste);
+
+  console.log("[TESTE S3] Prefixo diário:", prefixoTeste);
+  console.log("[TESTE S3] Resultado:", testeS3);
+  console.log("[TESTE S3] Quantidade:", testeS3?.length);
+  const prefixos = prefixosDoPeriodo(periodo);
+
+  // Lista os arquivos de cada dia.
+  const objetosPorPrefixo = await mapaComLimite(
+    prefixos,
+    5,
+    async (prefixo) => s3.listObjects(prefixo),
+  );
+
+  const objetos = objetosPorPrefixo.flat();
+  console.log("[Gold Alertas] Prefixos:", prefixos);
+  console.log("[Gold Alertas] Objetos encontrados:", objetos.length);
+  console.log(
+    "[Gold Alertas] Arquivos:",
+    objetos.map((objeto) => objeto.Key),
+  );
+
+  // Mapeia os MACs para os servidores cadastrados
+  const embarcadosNormalizados = embarcados.map(
+    (embarcado) => ({
+      ...embarcado,
+      macNormalizado: normalizarMac(
+        embarcado.endereco_mac,
+      ),
+    }),
+  );
+
+  const macs = new Set(
+    embarcadosNormalizados.map(
+      (embarcado) => embarcado.macNormalizado,
+    ),
+  );
+
+  // Seleciona apenas arquivos dos servidores solicitados
+  const objetosFiltrados = objetos.filter(
+    (objeto) => {
+      const nomeArquivo = objeto.Key.split("/").pop();
+
+      return [...macs].some((mac) =>
+        nomeArquivo.startsWith(`${mac}_`),
+      );
+    },
+  );
+  console.log(
+    "[Gold Alertas] Arquivos filtrados por MAC:",
+    objetosFiltrados.length,
+  );
+
+  const registrosPorArquivo =
+    await mapaComLimite(
+      objetosFiltrados,
+      8,
+      async (objeto) => {
+        const conteudo = await s3.getObject(
+          objeto.Key,
+        );
+
+        return normalizarRegistros(conteudo);
+      },
+    );
+
+  const registros = ordenarRegistros(
+    registrosPorArquivo
+      .flat()
+      .filter((registro) =>
+        registroDentroDoPeriodo(
+          registro,
+          inicio,
+          fim,
+        ),
+      ),
+  );
+
+  // Evita duplicidade de timestamp por servidor
+  const registrosUnicos = new Map();
+
+  for (const registro of registros) {
+    const mac = normalizarMac(
+      registro.endereco_mac,
+    );
+
+    const chave = `${mac}|${registro.timestamp}`;
+
+    registrosUnicos.set(chave, registro);
+  }
+
+  const registrosFinal = [
+    ...registrosUnicos.values(),
+  ];
+
+  console.log(
+    "[Gold Alertas] Registros dentro do período:",
+    registrosFinal.length,
+  );
+
+  console.log(
+    "[Gold Alertas] Situações encontradas:",
+    registrosFinal.map((registro) => ({
+      timestamp: registro.timestamp,
+      mac: registro.endereco_mac,
+      cpu: registro.componentes?.cpu?.situacao,
+      ram: registro.componentes?.ram?.situacao,
+      disco: registro.componentes?.disco?.situacao,
+      rede: registro.componentes?.rede?.situacao,
+    })),
+  );
+
+  const contagem = contarSituacoes(
+    registrosFinal,
+  );
+
+  const totalAlertas = COMPONENTES.reduce(
+    (total, componente) =>
+      total + contagem[componente].total,
+    0,
+  );
+
+  return {
+    periodo,
+    inicio: inicio.toISOString(),
+    fim: fim.toISOString(),
+    total_alertas: totalAlertas,
+    componentes: COMPONENTES.map((nome) => ({
+      nome,
+      ...contagem[nome],
+    })),
+  };
+}
+
+const PASTA_FALHAS_TRAFEGO = (
   process.env.GOLD_FALHAS_TRAFEGO_PREFIXO ?? "03-gold/falhas_com_trafego/"
 ).replace(/\/?$/, "/");
 
@@ -942,9 +942,9 @@ function prefixosDiariosFalhas(prefixoBase, inicio, fim) {
   while (cursor.getTime() <= finalLocal.getTime()) {
     prefixos.push(
       `${prefixoBase}` +
-        `ano=${cursor.getUTCFullYear()}/` +
-        `mes=${doisDigitos(cursor.getUTCMonth() + 1)}/` +
-        `dia=${doisDigitos(cursor.getUTCDate())}/`,
+      `ano=${cursor.getUTCFullYear()}/` +
+      `mes=${doisDigitos(cursor.getUTCMonth() + 1)}/` +
+      `dia=${doisDigitos(cursor.getUTCDate())}/`,
     );
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
@@ -1112,6 +1112,7 @@ async function exposicao(embarcados, periodo = "mes-atual") {
     let totalMinutosIndisponiveis = 0;
 
     const porPortico = new Map();
+    const porPorticoAnterior = new Map();
     const porPorticoComponente = new Map();
     const porPorticoDia = new Map();
 
@@ -1134,17 +1135,21 @@ async function exposicao(embarcados, periodo = "mes-atual") {
           : dtInicio;
       if (!dtInicio || !dtFim) continue;
 
+      const portico = infoEmb.portico;
       const veiculos = Number(falha.trafego_total) || 0;
 
       // Acumula no período anterior equivalente
       if (dtFim >= inicioAnterior && dtInicio <= fimAnterior) {
         totalAnterior += veiculos;
+        porPorticoAnterior.set(
+          portico,
+          (porPorticoAnterior.get(portico) || 0) + veiculos,
+        );
       }
 
       // Só segue para os detalhes se estiver dentro do período atual
       if (!(dtFim >= inicio && dtInicio <= fim)) continue;
 
-      const portico = infoEmb.portico;
       const compChave = String(falha.componente || "outros").toLowerCase();
       const compNome =
         NOMES_COMPONENTES_EXIBICAO[compChave] || compChave.toUpperCase();
@@ -1242,7 +1247,7 @@ async function exposicao(embarcados, periodo = "mes-atual") {
         Math.round(
           ((minutosTotaisPeriodo - totalMinutosIndisponiveis) /
             minutosTotaisPeriodo) *
-            100,
+          100,
         ),
       ),
     );
@@ -1274,8 +1279,23 @@ async function exposicao(embarcados, periodo = "mes-atual") {
           };
         });
 
+      const totalPorticoAtual = porPortico.get(portico) || 0;
+      const totalPorticoAnt = porPorticoAnterior.get(portico) || 0;
+
+      let variacaoPortico = null;
+      if (totalPorticoAnt > 0) {
+        if (totalPorticoAtual === 0) {
+          variacaoPortico = -100;
+        } else {
+          const bruto =
+            ((totalPorticoAtual - totalPorticoAnt) / totalPorticoAnt) * 100;
+          variacaoPortico = Number(bruto.toFixed(2));
+        }
+      }
+
       hardwarePorPortico[portico] = {
         specs: infoEmb.specs,
+        variacaoPct: variacaoPortico,
         componentes,
       };
 

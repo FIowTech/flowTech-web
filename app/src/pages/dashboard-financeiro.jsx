@@ -39,9 +39,6 @@ const OPCOES_PERIODO = [
   { label: "Últimos 90 dias", value: "90d" },
 ];
 
-const ESTILO_SELECT_VERDE =
-  "bg-primary text-primary-foreground border-primary hover:bg-primary/90 font-medium cursor-pointer [&_svg]:!text-primary-foreground [&_svg]:opacity-100 data-[placeholder]:text-primary-foreground";
-
 export default function DashboardFinanceiro() {
   const [periodoGeral, setPeriodoGeral] = useState("mes-atual");
   const [porticoSelecionado, setPorticoSelecionado] = useState("");
@@ -110,6 +107,38 @@ export default function DashboardFinanceiro() {
 
   const dadosEvolucaoAtual =
     (porticoSelecionado && evolucaoPorPortico[porticoSelecionado]) || [];
+
+const resumoPortico = (() => {
+    const componentes = dadosHardwareAtual?.componentes ?? [];
+
+    if (!porticoSelecionado || componentes.length === 0) {
+      return {
+        ...resumo,
+        portico: porticoSelecionado || null,
+        variacaoPct: dadosHardwareAtual?.variacaoPct ?? null,
+      };
+    }
+
+    const totais = componentes.reduce(
+      (acc, comp) => ({
+        total: acc.total + (comp.veiculos || 0),
+        comerciais: acc.comerciais + (comp.detalhes?.comerciais || 0),
+        passeios: acc.passeios + (comp.detalhes?.passeios || 0),
+        motos: acc.motos + (comp.detalhes?.motos || 0),
+      }),
+      { total: 0, comerciais: 0, passeios: 0, motos: 0 }
+    );
+
+    return {
+      ...resumo,
+      portico: porticoSelecionado,
+      variacaoPct: dadosHardwareAtual?.variacaoPct ?? null,
+      total: totais.total.toLocaleString("pt-BR"),
+      comerciais: totais.comerciais.toLocaleString("pt-BR"),
+      passeios: totais.passeios.toLocaleString("pt-BR"),
+      motos: totais.motos.toLocaleString("pt-BR"),
+    };
+  })();
 
   const carregamentoInicial = isLoading && !jaCarregouUmaVez;
 
@@ -234,11 +263,12 @@ export default function DashboardFinanceiro() {
         </div>
       ) : (
         <div
-          className={`flex flex-col gap-4 transition-opacity duration-200 ${isLoading ? "opacity-50 pointer-events-none" : "opacity-100"
-            }`}
+          className={`flex flex-col gap-4 transition-opacity duration-200 ${
+            isLoading ? "opacity-50 pointer-events-none" : "opacity-100"
+          }`}
         >
           {/* 1. TOPO: KPIs */}
-          <ResumoCards resumo={resumo} />
+          <ResumoCards resumo={resumoPortico} />
 
           {/* 2. MEIO: RANKING À ESQUERDA + HARDWARE À DIREITA */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
