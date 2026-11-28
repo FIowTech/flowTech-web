@@ -25,7 +25,7 @@ const navitems = [
   { text: "Embarcados", to: "/embarcados", icon: HardDrivesIcon },
   // { text: "Alertas", to: "/alertas", icon: BellIcon },
   { text: "Equipe", to: "/equipe", icon: UsersIcon },
-  { text: "Exposição", to: "/financeiro", icon: CarIcon },
+  { text: "Exposição", to: "/exposicao", icon: CarIcon },
   { text: "Configurações", to: "/configuracoes", icon: GearIcon },
 ];
 
