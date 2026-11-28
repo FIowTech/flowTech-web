@@ -168,11 +168,17 @@ async function cadastrar(req, res) {
 }
 
 async function editar(req, res) {
-  const { empresa_id } = req.usuario;
+  const { empresa_id, nivel_acesso } = req.usuario;
   const { embarcadoId } = req.params;
   const { apelido, modelo, componentes } = req.body;
 
   const camposParaAtualizar = {};
+
+  if (nivel_acesso > 1) {
+    return res
+      .status(403)
+      .json({ message: "Você não tem permissão para realizar esta ação." });
+  }
 
   if (isMissing(empresa_id)) {
     return res

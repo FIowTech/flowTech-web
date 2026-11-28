@@ -1,25 +1,30 @@
-import { GraficoLinha } from "@/components/dashboard/graficos";
-import { MetricaPainel } from "@/components/dashboard/metrica-painel";
+import { FiltrosMapa } from "@/components/dashboard/filtros-mapa";
 import {
   ResumoCard,
   ResumoTotal,
   StatusCount,
 } from "@/components/dashboard/resumo-card";
+import { SeletorVisao } from "@/components/dashboard/seletor-visao";
 import { ServidorBusca } from "@/components/dashboard/servidor-busca";
 import { ServidorDetalhes } from "@/components/dashboard/servidor-detalhes";
 import { ServidorMapa } from "@/components/dashboard/servidor-mapa";
 import { Relogio } from "@/components/relogio";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { useFetchEmbarcados } from "@/hooks/useFetchEmbarcados";
 import { useFetchEmpresa } from "@/hooks/useFetchEmpresa";
-import { useMetricasMock } from "@/hooks/useMetricasMock";
 import { useAuth } from "@/store/auth-store";
+import {
+  listarRegioes,
+  pegarRegiao,
+  TODAS_AS_REGIOES,
+} from "@/utils/regioes";
+import { pegarStatusServidor } from "@/utils/status-servidor";
 import { BellIcon, CameraIcon, HardDrivesIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 
 // Variáveis mockadas e temporárias
-const tempAtualizadoEm = "16:15";
 
 const cores = {
   verde: "#36c876",
@@ -27,30 +32,80 @@ const cores = {
   cinza: "#515c54",
 };
 
-const tempResumoAlertas = { amarelo: 2, vermelho: 3, total: 5 };
-const tempResumoCapturas = { recebidas: 42, esperadas: 42, porticos: 6 };
+const filtrosIniciais = { regiao: TODAS_AS_REGIOES, status: [] };
+
 
 export default function HomePage() {
   const usuario = useAuth((state) => state.usuario);
   const { empresa } = useFetchEmpresa();
-  const { embarcados, isLoading } = useFetchEmbarcados();
-  // Métricas simuladas: mudam sozinhas a cada 3 segundos (ver useMetricasMock)
-  const metricas = useMetricasMock();
+  const { embarcados, resumo, isLoading } = useFetchEmbarcados();
+  // Preferir usar os totais já calculados pelo backend (gold/resumo)
+  const totaisGold = resumo?.totais;
+
+  const totalControlado = totaisGold ? totaisGold.controlado : embarcados.filter((e) => pegarStatusServidor(e) === "controlado").length;
+  const totalAlerta = totaisGold ? totaisGold.alerta : embarcados.filter((e) => pegarStatusServidor(e) === "alerta").length;
+  const totalCritico = totaisGold ? totaisGold.critico : embarcados.filter((e) => pegarStatusServidor(e) === "critico").length;
+  const totalSemDados = totaisGold ? totaisGold.sem_dados : embarcados.filter((e) => pegarStatusServidor(e) === "sem_dados").length;
+
+
+  const [searchParams] = useSearchParams();
+  const idUrl = searchParams.get("selecionado");
 
   const [busca, setBusca] = useState("");
-  const [selecionadoId, setSelecionadoId] = useState(null);
+  const [selecionadoId, setSelecionadoId] = useState(idUrl ? Number(idUrl) : null);
+  const [filtros, setFiltros] = useState(filtrosIniciais);
+  const [filtrosAbertos, setFiltrosAbertos] = useState(false);
+  const [visao, setVisao] = useState("mapa"); // "mapa" ou "calor"
 
   const handleBuscaChange = (e) => setBusca(e.target.value);
+  const handleLimparFiltros = () => setFiltros(filtrosIniciais);
 
-  // média do disco: soma tudo e divide pela quantidade de dias
-  let somaDisco = 0;
-  for (const valor of metricas.disco.usado) {
-    somaDisco += valor;
+  const regioes = useMemo(() => listarRegioes(embarcados), [embarcados]);
+
+  // Contagens reais (mesma regra do mapa, então os números sempre batem com as cores)
+const contar = (status) =>
+  embarcados.filter((s) => pegarStatusServidor(s) === status).length;
+const totalVerde = contar("controlado");
+const totalAmarelo = contar("alerta");
+const totalVermelho = contar("critico");
+
+// Região com mais servidores críticos (desempate: mais em alerta)
+const regiaoCritica = useMemo(() => {
+  const porRegiao = new Map();
+
+  for (const servidor of embarcados) {
+    const nome = pegarRegiao(servidor);
+    if (!nome) continue;
+
+    const regiao = porRegiao.get(nome) ?? { nome, amarelo: 0, vermelho: 0, total: 0 };
+    regiao.total++;
+
+    // usar nivel preferencialmente (vindo do gold), senão fallback para pegarStatusServidor
+    const nivel = servidor.nivel ?? (servidor.status_front ?? pegarStatusServidor(servidor));
+
+    if (nivel === "alerta") regiao.amarelo++;
+    if (nivel === "critico") regiao.vermelho++;
+
+    porRegiao.set(nome, regiao);
   }
-  const mediaDisco = (somaDisco / metricas.disco.usado.length).toFixed(1);
 
-  // useMemo guarda o resultado e só refaz o filtro quando a busca ou os dados mudam.
-  // Sem isso, o mapa se reenquadraria a cada clique em um marcador.
+  return (
+    [...porRegiao.values()]
+      .filter((r) => r.amarelo + r.vermelho > 0)
+      .sort((a, b) => b.vermelho - a.vermelho || b.amarelo - a.amarelo)[0] ?? null
+  );
+}, [embarcados]);
+
+
+const atualizadoEm = resumo?.atualizado_em
+  ? new Date(resumo.atualizado_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+  : "—";
+const capturas = resumo?.capturas ?? { recebidas: 0, esperadas: 0, porticos: 0 };
+
+  const filtrosAtivos =
+    (filtros.regiao !== TODAS_AS_REGIOES ? 1 : 0) + filtros.status.length;
+
+
   const servidoresFiltrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
 
@@ -62,23 +117,30 @@ export default function HomePage() {
         endereco.localidade,
       ].join(" ");
 
-      return texto.toLowerCase().includes(termo);
-    });
-  }, [busca, embarcados]);
+      const passouBusca = texto.toLowerCase().includes(termo);
 
-  // O servidor clicado; se ninguém clicou ainda, usa o primeiro da lista
+      const passouRegiao =
+        filtros.regiao === TODAS_AS_REGIOES ||
+        pegarRegiao(servidor) === filtros.regiao;
+
+      const passouStatus =
+        filtros.status.length === 0 ||
+        filtros.status.includes(pegarStatusServidor(servidor));
+
+      return passouBusca && passouRegiao && passouStatus;
+    });
+  }, [busca, embarcados, filtros]);
+
   const selecionado =
-    embarcados.find((servidor) => servidor.id_embarcado === selecionadoId) ??
-    embarcados[0];
+    servidoresFiltrados.find(
+      (servidor) => servidor.id_embarcado === selecionadoId,
+    ) ?? servidoresFiltrados[0];
 
   // Contagem real. No banco o status é 1 (controlado) ou 0 (crítico).
   // const totalVerde = embarcados.filter(
   //   (servidor) => servidor.status === 1,
   // ).length;
-  const totalVerde = 1;
-  const totalAmarelo = 2;
-  // const totalVermelho = embarcados.length - totalVerde;
-  const totalVermelho = 3;
+ 
 
   return (
     <div className="w-full flex flex-col space-y-6">
@@ -93,52 +155,72 @@ export default function HomePage() {
       </div>
 
       {/* resumo */}
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <ResumoCard
-          titulo="Situação Embarcados"
-          icon={HardDrivesIcon}
-          tom="warning"
-          atualizadoEm={tempAtualizadoEm}
-        >
-          <StatusCount status="verde" quantidade={totalVerde} />
-          <StatusCount status="amarelo" quantidade={totalAmarelo} />
-          <StatusCount status="vermelho" quantidade={totalVermelho} />
-          <ResumoTotal total={embarcados.length} />
-        </ResumoCard>
+<section className="grid grid-cols-1 gap-4 md:grid-cols-2">
 
-        <ResumoCard
-          titulo="Alertas e Notificações"
-          icon={BellIcon}
-          tom="destructive"
-          atualizadoEm={tempAtualizadoEm}
-        >
-          <StatusCount
-            status="amarelo"
-            quantidade={tempResumoAlertas.amarelo}
-          />
-          <StatusCount
-            status="vermelho"
-            quantidade={tempResumoAlertas.vermelho}
-          />
-          <ResumoTotal total={tempResumoAlertas.total} />
-        </ResumoCard>
+<ResumoCard
+  titulo="Situação dos embarcados"
+  icon={HardDrivesIcon}
+  atualizadoEm={atualizadoEm}
+>
+  <div className="flex flex-row flex-wrap items-center gap-4">
+    <StatusCount status="verde" quantidade={totalControlado} />
+    <StatusCount status="amarelo" quantidade={totalAlerta} />
+    <StatusCount status="vermelho" quantidade={totalCritico} />
+    <ResumoTotal total={embarcados.length} />
+  </div>
+</ResumoCard>
+<ResumoCard
+  titulo="Região mais crítica"
+  icon={BellIcon}
+  tom="destructive"
+  atualizadoEm={atualizadoEm}
+>
 
-        <ResumoCard
-          titulo="Capturas Recebidas/Esperadas"
-          icon={CameraIcon}
-          atualizadoEm={tempAtualizadoEm}
-        >
-          {tempResumoCapturas.recebidas} / {tempResumoCapturas.esperadas}
-          <span className="text-xs font-normal text-muted-foreground">
-            de {tempResumoCapturas.porticos} pórticos
-          </span>
-        </ResumoCard>
+  <div className="mt-2">
+    <p className="text-lg font-semibold">
+      {regiaoCritica?.nome ?? "Nenhuma região crítica"}
+    </p>
+
+    <p className="text-xs text-muted-foreground">
+      {regiaoCritica
+        ? `${regiaoCritica.total} embarcados na região`
+        : "Nenhuma ocorrência de alerta ou criticidade"}
+    </p>
+  </div>
+</ResumoCard>
+
+
       </section>
 
       {/* busca + mapa + detalhes */}
       <section className="flex flex-col gap-4 lg:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <ServidorBusca value={busca} onChange={handleBuscaChange} />
+          <ServidorBusca
+            value={busca}
+            onChange={handleBuscaChange}
+            onFiltrarClick={() => setFiltrosAbertos(true)}
+            filtrosAtivos={filtrosAtivos}
+          />
+
+          {filtrosAtivos > 0 && (
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span>
+                Mostrando {servidoresFiltrados.length} de {embarcados.length}{" "}
+                servidores
+              </span>
+
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                onClick={handleLimparFiltros}
+              >
+                Limpar filtros
+              </Button>
+            </div>
+          )}
+
+          <SeletorVisao value={visao} onChange={setVisao} />
 
           {isLoading ? (
             <div className="flex h-105 items-center justify-center rounded-xl bg-background ring-1 ring-foreground/10 lg:h-full lg:min-h-105">
@@ -149,6 +231,7 @@ export default function HomePage() {
               servidores={servidoresFiltrados}
               selecionadoId={selecionado?.id_embarcado}
               onSelecionar={setSelecionadoId}
+              visao={visao}
             />
           )}
         </div>
@@ -156,7 +239,14 @@ export default function HomePage() {
         <ServidorDetalhes servidor={selecionado} />
       </section>
 
-      {/* métricas do servidor selecionado */}
+      <FiltrosMapa
+        open={filtrosAbertos}
+        onOpenChange={setFiltrosAbertos}
+        regioes={regioes}
+        filtros={filtros}
+        onAplicar={setFiltros}
+      />
+{/* 
       <Card className="bg-background">
         <CardHeader>
           <CardTitle>Métricas de {selecionado?.apelido ?? "—"}</CardTitle>
@@ -233,7 +323,8 @@ export default function HomePage() {
             />
           </MetricaPainel>
         </CardContent>
-      </Card>
+      </Card> */}
+
     </div>
   );
 }

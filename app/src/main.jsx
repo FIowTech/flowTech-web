@@ -15,8 +15,8 @@ import { useAuth } from "@/store/auth-store";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router";
+import JiraPage from "./pages/jira-page";
 import { ThemeProvider } from "./components/theme-provider";
-import ConfiguracoesPage from "./pages/configuracao-page";
 import AlertasPage from "@/pages/alertas-page"
 
 createRoot(document.getElementById("root")).render(
@@ -49,7 +49,7 @@ export function App() {
           {/* <Route path="/alertas" element={<AlertasPage />} /> */}
           <Route path="/equipe" element={<EquipePage />} />
           <Route path="/alertas" element={<AlertasPage />} />
-          <Route path="/configuracoes" element={<ConfiguracoesPage />} />
+          <Route path="/jira" element={<JiraPage />} />
         </Route>
       ) : (
         <Route path="/" element={<LandingPage />} />
