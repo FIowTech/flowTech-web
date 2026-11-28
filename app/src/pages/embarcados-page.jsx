@@ -177,7 +177,7 @@ export default function EmbarcadosPage() {
               onClick={async () => {
                 setIsRefreshing(true);
                 setAlertasRefresh((atual) => atual + 1);
-                await refetch();
+                refetch();
                 setTimeout(() => setIsRefreshing(false), 500);
               }}
             >

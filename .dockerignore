@@ -1,0 +1,27 @@
+# Arquivos de ambiente
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Dependências
+node_modules
+**/node_modules
+
+# Builds
+dist
+**/dist
+build
+**/build
+
+# Git
+.git
+.gitignore
+
+# IDE
+.idea
+.vscode
+
+# Logs
+*.log
+npm-debug.log*

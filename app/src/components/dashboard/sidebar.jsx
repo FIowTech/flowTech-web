@@ -11,7 +11,9 @@ import {
   HouseIcon,
   SignOutIcon,
   UsersIcon,
-  KeyIcon
+  KeyIcon,
+  GearIcon,
+  CarIcon,
 } from "@phosphor-icons/react";
 import { NavLink, useNavigate } from "react-router";
 
@@ -24,7 +26,9 @@ const navitems = [
   { text: "Embarcados", to: "/embarcados", icon: HardDrivesIcon },
   { text: "Alertas", to: "/alertas", icon: BellIcon },
   { text: "Equipe", to: "/equipe", icon: UsersIcon },
+  { text: "Exposição", to: "/exposicao", icon: CarIcon },
   { text: "Jira", to: "/jira", icon: KeyIcon },
+  { text: "Configurações", to: "/configuracoes", icon: GearIcon },
 ];
 
 // 0 - dev | 1 - Gerente | 2 - Teccnico | 3 - 
@@ -51,7 +55,7 @@ export function Sidebar() {
 
       <nav className="flex flex-col gap-1 h-full justify-between">
         <div className="flex flex-col h-full">
-        {navitems.slice(0,4).map((item) => (
+        {navitems.slice(0,5).map((item) => (
           <SidebarItem
             key={item.to}
             to={item.to}
@@ -70,9 +74,9 @@ export function Sidebar() {
       </div>
 
           <SidebarItem
-            to={navitems[4].to}
-            text={navitems[4].text}
-            icon={navitems[4].icon}
+            to={navitems[5].to}
+            text={navitems[5].text}
+            icon={navitems[5].icon}
           />
         </div>
       
@@ -143,7 +147,7 @@ function SidebarItem({ to, text, icon: Icon }) {
       <Button
         type="button"
         variant="destructive"
-        className="w-full justify-between bg-(--danger-foreground) px-3 text-xs hover:bg-(--danger-foreground)/70"
+        className="w-full justify-between bg-(--destructive-foreground) px-3 text-xs hover:bg-(--destructive-foreground)/70"
         onClick={handleSairClick}
         disabled={isPending}
       >
