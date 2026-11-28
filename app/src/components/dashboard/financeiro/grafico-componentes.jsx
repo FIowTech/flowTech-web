@@ -5,14 +5,6 @@ import { useTheme } from "@/components/theme-provider";
 
 const formatarNumero = (valor) => valor.toLocaleString("pt-BR");
 
-const CORES_GARGALOS = [
-  "#636363", // 1º maior impacto (vermelho)
-  "#636363", // 2º (amarelo)
-  "#636363", // 3º (azul)
-  "#636363", // 4º (roxo)
-  "#636363", // 5º (cinza)
-];
-
 export function GraficoComponentesHardware({
   porticos,
   porticoSelecionado,
@@ -21,6 +13,40 @@ export function GraficoComponentesHardware({
 }) {
   const { theme } = useTheme();
   const isLight = theme === "light";
+
+  const coresTema = useMemo(() => {
+    return isLight
+      ? {
+          gargalos: [
+            "hsl(0 82.72% 68.24%)",     // --chart-3
+            "hsl(42.07 86.32% 62.75%)", // --chart-2
+            "hsl(145.89 57.48% 49.8%)", // --chart-1
+            "hsl(136.36 6.36% 33.92%)", // --chart-4
+            "hsl(130.91 4.89% 44.12%)", // --muted-foreground
+          ],
+          textoPrincipal: "hsl(135 15.38% 5.1%)",     // --foreground
+          textoSecundario: "hsl(130.91 4.89% 44.12%)", // --muted-foreground
+          bordaFatia: "hsl(140 13.04% 90.98%)",      // --background
+          tooltipBg: "hsl(140 12% 95.1%)",           // --popover
+          tooltipBorda: "hsl(141.43 13.73% 80%)",    // --border
+          tooltipTexto: "hsl(135 15.38% 5.1%)",      // --popover-foreground
+        }
+      : {
+          gargalos: [
+            "hsl(0 82.72% 68.24%)",     // --chart-3
+            "hsl(42.07 86.32% 62.75%)", // --chart-2
+            "hsl(145.89 57.48% 49.8%)", // --chart-1
+            "hsl(136.36 6.36% 66.08%)", // --chart-4
+            "hsl(130.91 4.89% 55.88%)", // --muted-foreground
+          ],
+          textoPrincipal: "hsl(132 20% 95.1%)",       // --foreground
+          textoSecundario: "hsl(130.91 4.89% 55.88%)", // --muted-foreground
+          bordaFatia: "hsl(140 13.04% 9.02%)",       // --background
+          tooltipBg: "hsl(135 10.53% 14.9%)",        // --popover
+          tooltipBorda: "hsl(136.36 10.89% 19.8%)",  // --border
+          tooltipTexto: "hsl(132 20% 95.1%)",        // --popover-foreground
+        };
+  }, [isLight]);
 
   const componentesOrdenados = useMemo(() => {
     return [...(dadosPortico?.componentes || [])].sort(
@@ -48,16 +74,16 @@ export function GraficoComponentesHardware({
         ctx.textBaseline = "middle";
 
         ctx.font = "700 20px sans-serif";
-        ctx.fillStyle = isLight ? "#18181b" : "#f4f4f5";
+        ctx.fillStyle = coresTema.textoPrincipal;
         ctx.fillText(formatarNumero(totalExposto), centerX, centerY - 8);
 
         ctx.font = "500 11px sans-serif";
-        ctx.fillStyle = isLight ? "#71717a" : "#a1a1aa";
+        ctx.fillStyle = coresTema.textoSecundario;
         ctx.fillText("veículos", centerX, centerY + 12);
         ctx.restore();
       },
     }),
-    [totalExposto, isLight]
+    [totalExposto, coresTema]
   );
 
   const chartData = {
@@ -66,9 +92,9 @@ export function GraficoComponentesHardware({
       {
         data: componentesOrdenados.map((item) => item.veiculos),
         backgroundColor: componentesOrdenados.map(
-          (_, idx) => CORES_GARGALOS[idx % CORES_GARGALOS.length]
+          (_, idx) => coresTema.gargalos[idx % coresTema.gargalos.length]
         ),
-        borderColor: isLight ? "#ffffff" : "#18181b",
+        borderColor: coresTema.bordaFatia,
         borderWidth: 2,
         hoverOffset: 6,
       },
@@ -82,8 +108,10 @@ export function GraficoComponentesHardware({
     plugins: {
       legend: { display: false },
       tooltip: {
-        backgroundColor: "#18181b",
-        borderColor: "#27272a",
+        backgroundColor: coresTema.tooltipBg,
+        borderColor: coresTema.tooltipBorda,
+        titleColor: coresTema.tooltipTexto,
+        bodyColor: coresTema.tooltipTexto,
         borderWidth: 1,
         padding: 12,
         titleFont: { size: 13, weight: "bold" },
@@ -110,8 +138,6 @@ export function GraficoComponentesHardware({
     },
   };
 
-  const specs = dadosPortico?.specs;
-
   return (
     <Card className="bg-background flex flex-col h-full">
       <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
@@ -120,7 +146,7 @@ export function GraficoComponentesHardware({
             Gargalos de Hardware
           </CardTitle>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Impacto por componente no pórtico
+            Impacto por componente no pórtico selecionado.
           </p>
         </div>
 
@@ -137,30 +163,12 @@ export function GraficoComponentesHardware({
         </select>
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-4 pt-1">
-        {/* Linha de Contexto Técnico */}
-        {specs && (
-          <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-md bg-muted/40 border border-border text-[11px] text-muted-foreground font-mono">
-            <span>
-              <strong className="text-foreground">Host:</strong> {specs.host}
-            </span>
-            <span>
-              <strong className="text-foreground">CPU:</strong> {specs.cpu}
-            </span>
-            <span>
-              <strong className="text-foreground">RAM:</strong> {specs.ram}
-            </span>
-            <span>
-              <strong className="text-foreground">Disco:</strong> {specs.disco}
-            </span>
-          </div>
-        )}
-
+      <CardContent className="flex-1 flex flex-col justify-center pt-1">
         {/* Rosca + Lista Ordenada */}
         <div className="grid grid-cols-1 sm:grid-cols-12 items-center gap-4">
           <div className="sm:col-span-5 h-44 relative">
             <Doughnut
-              key={porticoSelecionado}
+              key={`${porticoSelecionado}-${theme}`}
               data={chartData}
               options={opcoes}
               plugins={[textoCentralPlugin]}
@@ -173,7 +181,7 @@ export function GraficoComponentesHardware({
                 totalExposto > 0
                   ? Math.round((item.veiculos / totalExposto) * 100)
                   : 0;
-              const cor = CORES_GARGALOS[idx % CORES_GARGALOS.length];
+              const cor = coresTema.gargalos[idx % coresTema.gargalos.length];
 
               return (
                 <div

@@ -9,7 +9,7 @@ export function GraficoRankingPorticos({ dados, porticoSelecionado, onSelectPort
           Pórticos com a Maior Exposição de Tráfego
         </CardTitle>
         <CardDescription className="text-xs">
-          Clique em uma barra para inspecionar os gargalos de hardware do pórtico.
+          Clique em uma barra para inspecionar os gargalos de hardware do pórtico selecionado.
         </CardDescription>
       </CardHeader>
       <CardContent>
