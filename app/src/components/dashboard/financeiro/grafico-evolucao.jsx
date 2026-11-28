@@ -67,12 +67,41 @@ export function GraficoEvolucaoExposicao({
 
   const labels = dadosCompletos.map((item) => item.data);
 
-  const linhas = [
+  const totalPeriodo = dadosCompletos.reduce(
+    (acc, item) => acc + (item.total || 0),
+    0
+  );
+
+  const mediaDiaria =
+    dadosCompletos.length > 0
+      ? Number((totalPeriodo / dadosCompletos.length).toFixed(1))
+      : 0;
+
+const linhas = [
     {
       nome: "Total de Veículos Expostos",
       valores: dadosCompletos.map((item) => item.total),
       cor: "hsl(0 82.72% 68.24%)",
+      corAcima: "hsl(0 82.72% 68.24%)",
+      corAbaixo: "hsl(142 71% 45%)",
+      limiar: mediaDiaria > 0 ? mediaDiaria : null,
+      pointRadius: 3,
+      tension: 0.3,
     },
+    ...(mediaDiaria > 0
+      ? [
+          {
+            nome: "Média Diária (Âncora)",
+            valores: dadosCompletos.map(() => mediaDiaria),
+            cor: "hsl(215 16% 57%)",
+            borderDash: [6, 6],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            pointHoverRadius: 0,
+            tension: 0,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -81,12 +110,21 @@ export function GraficoEvolucaoExposicao({
         <div>
           <CardTitle className="text-base font-medium">
             Evolução da Exposição no Período{" "}
-            {porticoSelecionado ? `— ${porticoSelecionado}` : ""}
+            {porticoSelecionado ? `- ${porticoSelecionado}` : ""}
           </CardTitle>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Tendência diária de tráfego afetado no pórtico selecionado para identificar degradação progressiva ou picos isolados
+            Tendência diária de tráfego afetado no pórtico selecionado para identificar degradação progressiva ou picos isolados.
           </p>
         </div>
+
+        {mediaDiaria > 0 && (
+          <div className="text-xs text-muted-foreground bg-muted/50 border border-border/50 px-2.5 py-1 rounded-md shrink-0">
+            Média diária:{" "}
+            <span className="font-semibold text-foreground">
+              {mediaDiaria.toLocaleString("pt-BR")} veíc./dia
+            </span>
+          </div>
+        )}
       </CardHeader>
 
       <CardContent>

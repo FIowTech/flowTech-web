@@ -4,11 +4,12 @@ import { useAuth } from "@/store/auth-store";
 
 const RESUMO_VAZIO = {
   total: "0",
+  variacaoPct: null,
   comerciais: "0",
   passeios: "0",
   motos: "0",
   maiorPortico: "-",
-  cobertura: "100%",
+  cobertura: "0%",
 };
 
 const API_URL = import.meta.env.VITE_BASE_API_URL;

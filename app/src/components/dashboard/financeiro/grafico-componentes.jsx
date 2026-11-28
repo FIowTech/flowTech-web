@@ -143,24 +143,13 @@ export function GraficoComponentesHardware({
       <CardHeader className="flex flex-row items-start justify-between gap-2 pb-2">
         <div>
           <CardTitle className="text-base font-medium">
-            Gargalos de Hardware
+            Gargalos de Hardware {" "}
+            {porticoSelecionado ? `- ${porticoSelecionado}` : ""}
           </CardTitle>
           <p className="text-xs text-muted-foreground mt-0.5">
             Impacto por componente no pórtico selecionado.
           </p>
         </div>
-
-        <select
-          value={porticoSelecionado}
-          onChange={(e) => onSelectPortico(e.target.value)}
-          className="border border-border rounded-md px-2.5 py-1 text-xs font-medium bg-background text-foreground focus:ring-2 focus:ring-ring"
-        >
-          {porticos.map((portico) => (
-            <option key={portico} value={portico}>
-              {portico}
-            </option>
-          ))}
-        </select>
       </CardHeader>
 
       <CardContent className="flex-1 flex flex-col justify-center pt-1">

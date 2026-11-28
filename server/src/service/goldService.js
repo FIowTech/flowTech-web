@@ -1023,7 +1023,8 @@ function keyDentroDoIntervalo(key, inicio, fim) {
 }
 
 async function exposicao(embarcados, periodo = "mes-atual") {
-  const { inicio, fim } = obterPeriodoExposicao(periodo);
+  const { inicio, fim, inicioAnterior, fimAnterior } =
+    obterPeriodoExposicao(periodo);
 
   const macsEmpresa = new Map();
   for (const emb of embarcados) {
@@ -1052,11 +1053,11 @@ async function exposicao(embarcados, periodo = "mes-atual") {
     const prefixoAtivas = `${PASTA_FALHAS_TRAFEGO}em_andamento/`;
     const prefixosEncerradas = prefixosAnuaisFalhas(
       `${PASTA_FALHAS_TRAFEGO}encerradas/`,
-      inicio,
+      inicioAnterior,
       fim,
     );
 
-    // 1. Lista em_andamento + ano(s) de encerradas em paralelo
+    // 1. Lista em_andamento + ano(s) cobrindo período anterior e atual
     const listasObjetos = await mapaComLimite(
       [prefixoAtivas, ...prefixosEncerradas],
       6,
@@ -1077,7 +1078,7 @@ async function exposicao(embarcados, periodo = "mes-atual") {
         if (!macsSet.has(macArquivo)) return false;
 
         if (key.includes("/encerradas/")) {
-          return keyDentroDoIntervalo(key, inicio, fim);
+          return keyDentroDoIntervalo(key, inicioAnterior, fim);
         }
         return true;
       });
@@ -1099,11 +1100,12 @@ async function exposicao(embarcados, periodo = "mes-atual") {
           : dtInicio;
       if (!dtInicio || !dtFim) return false;
 
-      return dtFim >= inicio && dtInicio <= fim;
+      return dtFim >= inicioAnterior && dtInicio <= fim;
     });
 
     // Estruturas de agregação
     let totalGeral = 0;
+    let totalAnterior = 0;
     let totalComerciais = 0;
     let totalPasseios = 0;
     let totalMotos = 0;
@@ -1124,22 +1126,33 @@ async function exposicao(embarcados, periodo = "mes-atual") {
       const infoEmb = macsEmpresa.get(mac);
       if (!infoEmb) continue;
 
-      const portico = infoEmb.portico;
-      const compChave = String(falha.componente || "outros").toLowerCase();
-      const compNome =
-        NOMES_COMPONENTES_EXIBICAO[compChave] || compChave.toUpperCase();
-
-      const veiculos = Number(falha.trafego_total) || 0;
-      const comerciais = Number(falha.trafego_comercial) || 0;
-      const passeios = Number(falha.trafego_passeio) || 0;
-      const motos = Number(falha.trafego_moto) || 0;
-
       const dtInicio = converterTimestampETL(falha.data_inicio);
       const dtFim = falha.data_fim
         ? converterTimestampETL(falha.data_fim)
         : falha.em_andamento
           ? fim
           : dtInicio;
+      if (!dtInicio || !dtFim) continue;
+
+      const veiculos = Number(falha.trafego_total) || 0;
+
+      // Acumula no período anterior equivalente
+      if (dtFim >= inicioAnterior && dtInicio <= fimAnterior) {
+        totalAnterior += veiculos;
+      }
+
+      // Só segue para os detalhes se estiver dentro do período atual
+      if (!(dtFim >= inicio && dtInicio <= fim)) continue;
+
+      const portico = infoEmb.portico;
+      const compChave = String(falha.componente || "outros").toLowerCase();
+      const compNome =
+        NOMES_COMPONENTES_EXIBICAO[compChave] || compChave.toUpperCase();
+
+      const comerciais = Number(falha.trafego_comercial) || 0;
+      const passeios = Number(falha.trafego_passeio) || 0;
+      const motos = Number(falha.trafego_moto) || 0;
+
       const inicioEfetivo = dtInicio < inicio ? inicio : dtInicio;
       const fimEfetivo = dtFim > fim ? fim : dtFim;
       const duracaoMin = Math.max(
@@ -1200,6 +1213,17 @@ async function exposicao(embarcados, periodo = "mes-atual") {
       atualDia.comerciais += comerciais;
       diaMap.set(ordemDia, atualDia);
       porPorticoDia.set(portico, diaMap);
+    }
+
+    let variacaoPct = null;
+    if (totalAnterior > 0) {
+      if (totalGeral === 0) {
+        variacaoPct = -100;
+      } else {
+        const bruto = ((totalGeral - totalAnterior) / totalAnterior) * 100;
+        // Mantém 2 casas decimais (ex: -99.98) para não arredondar falsamente para -100
+        variacaoPct = Number(bruto.toFixed(2));
+      }
     }
 
     const ranking = [...porPortico.entries()]
@@ -1264,6 +1288,7 @@ async function exposicao(embarcados, periodo = "mes-atual") {
     return {
       resumo: {
         total: formatarNumeroPtBr(totalGeral),
+        variacaoPct,
         comerciais: formatarNumeroPtBr(totalComerciais),
         passeios: formatarNumeroPtBr(totalPasseios),
         motos: formatarNumeroPtBr(totalMotos),
