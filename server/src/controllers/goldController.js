@@ -57,6 +57,30 @@ async function snapshot(req, res) {
 }
 
 // GET /api/gold/embarcados/:embarcadoId/serie?componente=cpu&horas=3&pontos=30
+// async function serie(req, res) {
+//   const { componente } = req.query;
+
+//   if (!gold.COMPONENTES.includes(componente)) {
+//     return res.status(400).json({
+//       message: `O parâmetro 'componente' é obrigatório. Use: ${gold.COMPONENTES.join(", ")}.`,
+//     });
+//   }
+
+//   try {
+//     const embarcado = await carregarEmbarcado(req, res);
+//     if (!embarcado) return;
+
+//     const result = await gold.serie(embarcado.endereco_mac, componente, {
+//       horas: inteiroEntre(req.query.horas, undefined, 1, 24),
+//       maxPontos: inteiroEntre(req.query.pontos, 30, 1, 200),
+//     });
+
+//     res.status(200).json({ message: "Série encontrada.", result });
+//   } catch (error) {
+//     responderErro(res, error, "serie");
+//   }
+// }
+
 async function serie(req, res) {
   const { componente } = req.query;
 
@@ -70,12 +94,19 @@ async function serie(req, res) {
     const embarcado = await carregarEmbarcado(req, res);
     if (!embarcado) return;
 
-    const result = await gold.serie(embarcado.endereco_mac, componente, {
-      horas: inteiroEntre(req.query.horas, undefined, 1, 24),
-      maxPontos: inteiroEntre(req.query.pontos, 30, 1, 200),
-    });
+    const result = await gold.serie(
+      embarcado.endereco_mac,
+      componente,
+      {
+        dias: inteiroEntre(req.query.dias, 1, 1, 30),
+        maxPontos: inteiroEntre(req.query.pontos, 30, 1, 200),
+      },
+    );
 
-    res.status(200).json({ message: "Série encontrada.", result });
+    return res.status(200).json({
+      message: "Série encontrada.",
+      result,
+    });
   } catch (error) {
     responderErro(res, error, "serie");
   }
