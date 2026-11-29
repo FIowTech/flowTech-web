@@ -1,53 +1,40 @@
 # ==========================================
-# ESTÁGIO 1 - BUILD DO FRONTEND
+# ESTÁGIO 1 - BUILD DO FRONTEND (VITE)
 # ==========================================
 FROM node:22-alpine AS frontend-build
 
-WORKDIR /app
+WORKDIR /workspace/app
 
-COPY ./app/package*.json ./
-
+COPY app/package*.json ./
 RUN npm ci
 
-COPY ./app ./
+COPY app/ ./
 
-# Disponibiliza a pasta server para o Vite
-COPY ./server ./server
+# Em produção, frontend e API rodam no mesmo host
+ARG VITE_BASE_API_URL=/api
+ENV VITE_BASE_API_URL=$VITE_BASE_API_URL
 
-# Gera os arquivos em /app/server/public
 RUN npm run build
 
 
 # ==========================================
-# ESTÁGIO 2 - DEPENDÊNCIAS DO BACKEND
-# ==========================================
-FROM node:22-alpine AS backend-build
-
-WORKDIR /server
-
-COPY ./server/package*.json ./
-
-RUN npm ci --omit=dev
-
-COPY ./server ./
-
-
-# ==========================================
-# ESTÁGIO 3 - PRODUÇÃO
+# ESTÁGIO 2 - RUNTIME (EXPRESS)
 # ==========================================
 FROM node:22-alpine AS production
 
 WORKDIR /server
 
-# Backend e dependências
-COPY --from=backend-build /server ./
+COPY server/package*.json ./
+RUN npm ci --omit=dev
 
-# Frontend compilado
-COPY --from=frontend-build /app/server/public ./public
+COPY server/ ./
 
+# O vite.config.js publica em ../server/public durante o build
+COPY --from=frontend-build /workspace/server/public ./public
+
+ENV NODE_ENV=production
 ENV APP_HOST=0.0.0.0
 ENV APP_PORT=3333
-ENV NODE_ENV=production
 
 EXPOSE 3333
 

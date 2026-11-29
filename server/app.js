@@ -1,4 +1,5 @@
-const ambiente_processo = "desenvolvimento";
+const ambiente_processo =
+  process.env.NODE_ENV === "production" ? "producao" : "desenvolvimento";
 const caminho_env = ambiente_processo === "producao" ? ".env" : ".env.dev";
 
 require("dotenv").config({ path: caminho_env });
@@ -14,20 +15,26 @@ const app = express();
 const router = require("./src/routes/router");
 const cookieParser = require("cookie-parser");
 
-app.use(
-  cors({
-    origin: "http://localhost:5173",
-    credentials: true,
-  }),
-);
+if (ambiente_processo !== "producao") {
+  app.use(
+    cors({
+      origin: process.env.CORS_ORIGIN || `http://${HOST_APP}:5173`,
+      credentials: true,
+    }),
+  );
+}
 app.use(cookieParser());
-app.use(express.static(path.join(__dirname, "public")));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use("/api", router);
 
+const pasta_public = path.join(__dirname, "public");
+app.use(express.static(pasta_public));
 
-app.get("/", (req, res) => {res.render("index");});
+app.get("*", (req, res, next) => {
+  if (req.path.startsWith("/api")) return next();
+  res.sendFile(path.join(pasta_public, "index.html"));
+});
 
 app.listen(PORTA_APP, () => {
   console.log(

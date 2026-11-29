@@ -8,7 +8,7 @@ import path from "path";
 // https://vite.dev/config/
 export default defineConfig({
   build: {
-    outDir : path.resolve(__dirname, '../server/public'),
+    outDir: path.resolve(__dirname, "../server/public"),
     emptyOutDir: true,
   },
   plugins: [
@@ -20,5 +20,5 @@ export default defineConfig({
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
-  }
+  },
 });
