@@ -1,5 +1,3 @@
-# Dockerfile Site - Version 1.0
-
 # ==========================================
 # ESTÁGIO 1 - BUILD DO FRONTEND
 # ==========================================
@@ -9,10 +7,14 @@ WORKDIR /app
 
 COPY ./app/package*.json ./
 
-RUN npm install
+RUN npm ci
 
 COPY ./app ./
 
+# Disponibiliza a pasta server para o Vite
+COPY ./server ./server
+
+# Gera os arquivos em /app/server/public
 RUN npm run build
 
 
@@ -25,7 +27,7 @@ WORKDIR /server
 
 COPY ./server/package*.json ./
 
-RUN npm install
+RUN npm ci --omit=dev
 
 COPY ./server ./
 
@@ -35,19 +37,18 @@ COPY ./server ./
 # ==========================================
 FROM node:22-alpine AS production
 
-# Copia frontend
-WORKDIR /app
-
-COPY --from=frontend-build /app ./
-
-# Copia backend
 WORKDIR /server
 
+# Backend e dependências
 COPY --from=backend-build /server ./
+
+# Frontend compilado
+COPY --from=frontend-build /app/server/public ./public
 
 ENV APP_HOST=0.0.0.0
 ENV APP_PORT=3333
+ENV NODE_ENV=production
 
-EXPOSE 5173 3333
+EXPOSE 3333
 
-CMD ["sh", "-c", "cd /server && npm start & cd ../app && npm run dev -- --host 0.0.0.0"]
+CMD ["npm", "start"]
