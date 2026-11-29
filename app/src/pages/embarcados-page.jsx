@@ -71,12 +71,6 @@ export default function EmbarcadosPage() {
   const [alertasRefresh, setAlertasRefresh] = useState(0);
 
   useEffect(() => {
-    if (idUrl) {
-      setExpandidoId(idUrl);
-    }
-  }, [idUrl]);
-
-  useEffect(() => {
     if (abaDetalhe !== "alertas" || !expandidoId || !token) return undefined;
 
     const controller = new AbortController();
@@ -147,20 +141,24 @@ export default function EmbarcadosPage() {
   }, [busca, embarcados]);
 
   return (
-    <div className="w-full flex flex-col space-y-6">
-      <Card className="bg-background flex flex-row items-center justify-between px-4 py-4 border border-border rounded-md">
-        <div>
-          <h2 className="block text-xs text-muted-foreground">Embarcados de</h2>
-          <h1 className="font-heading text-xl font-semibold">
-            {empresa && empresa.razao_social}
-          </h1>
-        </div>
+    <div className="w-full flex flex-col gap-6">
+      <Card className="bg-background border border-border rounded-md">
+        <div className="flex flex-col items-start justify-between gap-4 px-4 py-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="block text-xs text-muted-foreground">Embarcados de</h2>
+            <h1 className="font-heading text-xl font-semibold">
+              {empresa && empresa.razao_social}
+            </h1>
+          </div>
 
-        <Relogio />
+          <div className="hidden sm:block">
+            <Relogio />
+          </div>
+        </div>
       </Card>
 
-      <div className="bg-background p-4 flex flex-col space-y-6 rounded-md border-2 border-border">
-        <div className="w-full flex items-center justify-between">
+      <div className="bg-background p-4 flex flex-col gap-6 rounded-md border-2 border-border">
+        <div className="w-full flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-xl font-semibold">
             Embarcados encontrados (
             <span className="text-primary-hover font-heading font-semibold">
@@ -169,7 +167,7 @@ export default function EmbarcadosPage() {
             )
           </h2>
 
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <EmbarcadoCreateForm refetchHandler={refetch} />
 
             <Button
@@ -209,8 +207,8 @@ export default function EmbarcadosPage() {
               const statusString = pegarStatusServidor(servidor);     
               return (
                 <div key={servidor.id_embarcado} className="flex flex-col">
-                  <div className="flex items-center justify-between bg-background border border-border rounded-md p-4 shadow-sm hover:border-primary/50 transition-all">
-                    <div className="flex items-center gap-4">
+                  <div className="flex flex-col gap-4 bg-background border border-border rounded-md p-4 shadow-sm hover:border-primary/50 transition-all sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex min-w-0 items-center gap-4">
                       <div className={`p-2 rounded-md border flex items-center justify-center ${
                         statusString === "critico" 
                           ? "border-red-500 text-red-500 bg-red-500/10" 
@@ -225,8 +223,8 @@ export default function EmbarcadosPage() {
                         )}
                       </div>
 
-                      <div>
-                        <div className="flex items-center gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
                           <h3 className="font-heading font-semibold text-base">
                             {servidor.apelido}
                           </h3>
@@ -243,13 +241,13 @@ export default function EmbarcadosPage() {
                             {statusString === "critico" ? "Crítico" : statusString === "alerta" ? "Atenção" : "Controlado"}
                           </Badge>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-0.5">
+                        <p className="mt-0.5 text-xs text-muted-foreground break-all">
                           {servidor.endereco_mac ?? "Endereço MAC não informado"} | {servidor.modelo ?? "Nome do servidor"}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                       <Button
                         variant="outline"
                         size="icon"
@@ -264,7 +262,7 @@ export default function EmbarcadosPage() {
 
                       <Button
                         variant="outline"
-                        className="flex items-center gap-2 cursor-pointer"
+                        className="flex items-center gap-2 cursor-pointer w-full sm:w-auto"
                         onClick={() =>
                           setExpandidoId(isExpanded ? null : servidor.id_embarcado)
                         }
@@ -276,9 +274,9 @@ export default function EmbarcadosPage() {
                   </div>
 
                   {isExpanded && (
-                    <div className="mt-2 p-4 border border-border rounded-md bg-background/50 flex flex-col space-y-4">
+                    <div className="mt-2 p-4 border border-border rounded-md bg-background/50 flex flex-col gap-4">
                       <div className="flex items-center justify-center gap-4 py-2 border-b border bg-background p-1 rounded-lg">
-                        <div className="flex items-center justify-center gap-2 py-2 border-b border-border">
+                        <div className="flex w-full flex-wrap items-center justify-center gap-2 py-2 border-b border-border">
                           <Button
                             type="button"
                             size="sm"
@@ -325,18 +323,18 @@ export default function EmbarcadosPage() {
                                 : "";
 
                               return (
-                                <div
-                                  key={`${alerta.momento}-${alerta.componente}-${alerta.parametro}-${index}`}
-                                  className="flex flex-col justify-between gap-2 rounded-md border border-border bg-background p-3 sm:flex-row sm:items-center"
-                                >
+                                 <div
+                                   key={`${alerta.momento}-${alerta.componente}-${alerta.parametro}-${index}`}
+                                   className="flex flex-col justify-between gap-2 rounded-md border border-border bg-background p-3 sm:flex-row sm:items-center"
+                                 >
                                   <span className="shrink-0 font-mono text-xs text-muted-foreground">
                                     {alerta.momento ?? "Horário não informado"}
                                   </span>
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                                    <span className={`rounded-full border px-2 py-0.5 text-xs ${
-                                      critico
-                                        ? "border-red-500 text-red-500"
-                                        : "border-yellow-500 text-yellow-600"
+                                     <span className={`rounded-full border px-2 py-0.5 text-xs ${
+                                       critico
+                                         ? "border-red-500 text-red-500"
+                                         : "border-yellow-500 text-yellow-600"
                                     }`}>
                                       {critico ? "Crítico" : "Alerta"}
                                     </span>

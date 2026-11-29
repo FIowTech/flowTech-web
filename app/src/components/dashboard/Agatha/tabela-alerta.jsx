@@ -26,7 +26,7 @@ export default function AlertTable({
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-900px text-left text-sm">
+        <table className="w-full min-w-[820px] text-left text-sm">
           <thead className="bg-muted/50 text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-3">Estado</th>

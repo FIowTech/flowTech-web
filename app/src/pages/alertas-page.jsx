@@ -6,7 +6,7 @@ import { useAuth } from "@/store/auth-store";
 import { LABELS_NIVEIS_ACESSO } from "@/constants/labels-niveis-acesso";
 import { Relogio } from "@/components/relogio";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { FilePdfIcon } from "@phosphor-icons/react";
 import { useFetchAlertas } from "@/hooks/useFetchAlertas";
@@ -100,42 +100,47 @@ export default function AlertasPage() {
     <div className="flex flex-col gap-6">
       {/* Cabeçalho */}
       <header className="flex flex-col gap-1">
-        <Card className="bg-background flex-row items-center justify-between px-4">
-          <div>
-            <h2 className="block text-xs text-muted-foreground">
-              Logado como
-            </h2>
+        <Card className="bg-background">
+          <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="block text-xs text-muted-foreground">
+                Logado como
+              </h2>
 
-            <h1 className="font-heading text-xl font-semibold">
-              <span className="text-primary-hover">
-                {usuario?.nome} • {cargo}
-              </span>
-            </h1>
-          </div>
+              <h1 className="font-heading text-xl font-semibold">
+                <span className="text-primary-hover">
+                  {usuario?.nome} • {cargo}
+                </span>
+              </h1>
+            </div>
 
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => gerarRelatorio(primeiroApelido)}
-              disabled={isGerandoRelatorio}
-            >
-              {isGerandoRelatorio ? (
-                <>
-                  <Spinner />
-                  Gerando...
-                </>
-              ) : (
-                <>
-                  <FilePdfIcon />
-                  Gerar relatório de lista
-                </>
-              )}
-            </Button>
+            <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => gerarRelatorio(primeiroApelido)}
+                disabled={isGerandoRelatorio}
+                className="w-full sm:w-auto"
+              >
+                {isGerandoRelatorio ? (
+                  <>
+                    <Spinner />
+                    Gerando...
+                  </>
+                ) : (
+                  <>
+                    <FilePdfIcon />
+                    Gerar relatório de lista
+                  </>
+                )}
+              </Button>
 
-            <Relogio />
-          </div>
+              <div className="hidden sm:block">
+                <Relogio />
+              </div>
+            </div>
+          </CardContent>
         </Card>
       </header>
 

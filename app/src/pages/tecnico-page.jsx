@@ -152,15 +152,15 @@ export default function HomePage({
     <div className="w-full flex flex-col space-y-6">
       {/* topbar */}
       <Card className="w-full bg-background border border-border rounded-md">
-        <CardContent className="flex items-center justify-between gap-4">
+        <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p>Olá, {usuario?.nome ?? "usuário"}!</p>
             <h2 className="text-xl">{empresa?.razao_social}</h2>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
             {canSwitchView && (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 sm:min-w-[220px] sm:justify-end">
                 <Label htmlFor="ver-como-home" className="text-xs text-muted-foreground">
                   Ver como
                 </Label>
@@ -168,7 +168,7 @@ export default function HomePage({
                   value={viewMode}
                   onValueChange={(value) => onViewModeChange?.(value)}
                 >
-                  <SelectTrigger id="ver-como-home" className="w-[140px]">
+                  <SelectTrigger id="ver-como-home" className="w-full sm:w-[140px]">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -178,7 +178,9 @@ export default function HomePage({
                 </Select>
               </div>
             )}
-            <Relogio />
+            <div className="hidden sm:block">
+              <Relogio />
+            </div>
           </div>
         </CardContent>
       </Card>
@@ -228,7 +230,7 @@ export default function HomePage({
           />
 
           {filtrosAtivos > 0 && (
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <div className="flex flex-col gap-2 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
               <span>
                 Mostrando {servidoresFiltrados.length} de {embarcados.length}{" "}
                 servidores

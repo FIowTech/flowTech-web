@@ -208,10 +208,10 @@ export default function EmbarcadosDetailsPage() {
   );
 
   return (
-    <div className="w-full flex flex-col space-y-6">
+    <div className="w-full flex flex-col gap-6">
       {/* Topbar */}
       <Card className="w-full bg-background border border-border rounded-md">
-        <CardContent className="flex items-center justify-between gap-4">
+        <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p>Embarcado – Detalhes</p>
             <h2 className="text-xl font-bold">
@@ -219,12 +219,14 @@ export default function EmbarcadosDetailsPage() {
             </h2>
           </div>
 
-          <Relogio />
+          <div className="hidden sm:block">
+            <Relogio />
+          </div>
         </CardContent>
       </Card>
 
       {/* Seção - Métricas */}
-      <div className="flex flex-col space-y-4">
+      <div className="flex flex-col gap-4">
         <p className="text-text-primary">
           Informações Gerais sobre {embarcadoApelido}
         </p>
@@ -275,8 +277,8 @@ export default function EmbarcadosDetailsPage() {
             }
           />
         </div>
-        <div className="flex justify-end">
-          <Button variant="outline" size="sm" onClick={refetchMetricas}>
+        <div className="flex justify-stretch sm:justify-end">
+          <Button variant="outline" size="sm" onClick={refetchMetricas} className="w-full sm:w-auto">
             <ArrowsClockwiseIcon />
             Atualizar métricas
           </Button>

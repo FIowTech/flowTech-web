@@ -2,6 +2,7 @@ import logoFlowtech from "@/assets/flow-icon-light.png";
 import logoFlowTechDark from "@/assets/flow-icon-dark.png";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { SheetClose } from "@/components/ui/sheet";
 import { toast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/store/auth-store";
@@ -17,12 +18,12 @@ import {
 } from "@phosphor-icons/react";
 import { NavLink, useNavigate } from "react-router";
 
-import { Switch } from "@/components/ui/switch"
+import { Switch } from "@/components/ui/switch";
 import { useTheme } from "@/components/theme-provider";
 
 
 const navitems = [
-  { text: "Home", to: "/", icon: HouseIcon},
+  { text: "Home", to: "/", icon: HouseIcon },
   { text: "Embarcados", to: "/embarcados", icon: HardDrivesIcon },
   { text: "Alertas", to: "/alertas", icon: BellIcon },
   { text: "Equipe", to: "/equipe", icon: UsersIcon },
@@ -36,62 +37,78 @@ const nomesNivelAcesso = {
   0: "Desenvolvedor",
   1: "Gerente",
   2: "Tecnico",
-  3: "Analista"
+  3: "Analista",
 };
 
-
-
-export function Sidebar() {
+export function Sidebar({ mobile = false, onNavigate }) {
   const { theme, setTheme } = useTheme();
-  const usuarios = useAuth((state) => state.usuario);
-  console.log(usuarios) 
+
   return (
-    <aside className="flex w-full shrink-0 flex-col gap-8 bg-background-dark px-4 py-6 sm:sticky sm:top-0 sm:h-dvh sm:w-56 sm:border-r sm:border-border">
+    <aside
+      className={cn(
+        "flex w-full shrink-0 flex-col gap-6 bg-background-dark px-4 py-6",
+        mobile
+          ? "h-dvh"
+          : "hidden md:flex md:sticky md:top-0 md:h-dvh md:w-56 md:border-r md:border-border",
+      )}
+    >
       <div className="flex items-center gap-2 px-2">
-        <img src={theme=="light" ? logoFlowtech : logoFlowTechDark } alt="FlowTech Logo" className="w-7" />
+        <img
+          src={theme === "light" ? logoFlowtech : logoFlowTechDark}
+          alt="FlowTech Logo"
+          className="w-7"
+        />
 
         <span className="text-xl font-bold tracking-tight">FlowTech</span>
       </div>
 
       <nav className="flex flex-col gap-1 h-full justify-between">
         <div className="flex flex-col h-full">
-        {navitems.slice(0,5).map((item) => (
-          <SidebarItem
-            key={item.to}
-            to={item.to}
-            text={item.text}
-            icon={item.icon}
-            
-          />
-        ))}
+          {navitems.slice(0, 5).map((item) => (
+            <SidebarItem
+              key={item.to}
+              to={item.to}
+              text={item.text}
+              icon={item.icon}
+              onNavigate={onNavigate}
+              mobile={mobile}
+            />
+          ))}
         </div>
 
         <div className="flex flex-col gap-1">
-
-        <div className="flex items-center border rounded-md px-3 py-2 text-xs font-medium transition-all justify-between">
-        <span>Light Mode</span>
-      <Switch id="themeColor" checked={theme=="light" ? true : false } onCheckedChange={(checked) => setTheme(checked ? "light" : "dark")} />
-      </div>
+          <div className="flex items-center border rounded-md px-3 py-2 text-xs font-medium transition-all justify-between">
+            <span>Light Mode</span>
+            <Switch
+              id={mobile ? "themeColor-mobile" : "themeColor"}
+              checked={theme === "light"}
+              onCheckedChange={(checked) =>
+                setTheme(checked ? "light" : "dark")
+              }
+            />
+          </div>
 
           <SidebarItem
             to={navitems[5].to}
             text={navitems[5].text}
             icon={navitems[5].icon}
+            onNavigate={onNavigate}
+            mobile={mobile}
           />
         </div>
-      
       </nav>
 
-      <UsuarioRodape />
+      <UsuarioRodape onNavigate={onNavigate} />
     </aside>
   );
 }
 
-function SidebarItem({ to, text, icon: Icon }) {
-  return (
+function SidebarItem({ to, text, icon: Icon, onNavigate, mobile = false }) {
+  const link = (
     <NavLink
       to={to}
       end={to === "/"}
+      onClick={onNavigate}
       className={({ isActive }) =>
         cn(
           "flex items-center gap-2 rounded-md px-3 py-2 text-xs font-medium transition-all",
@@ -105,9 +122,17 @@ function SidebarItem({ to, text, icon: Icon }) {
       {text}
     </NavLink>
   );
+
+  if (mobile) {
+    return <SheetClose render={link} />;
+  }
+
+  return (
+    link
+  );
 }
 
-  function UsuarioRodape() {
+function UsuarioRodape({ onNavigate }) {
   const navigate = useNavigate();
 
   const usuario = useAuth((state) => state.usuario);
@@ -125,6 +150,7 @@ function SidebarItem({ to, text, icon: Icon }) {
     }
 
     toast.add({ description: "Você saiu da conta.", type: "success" });
+    onNavigate?.();
     navigate("/login", { replace: true });
   };
 

@@ -67,9 +67,9 @@ export function LogsTable({
             placeholder="Buscar por mensagem ou timestamp..."
             className="lg:max-w-md"
           />
-          <div className="flex items-center gap-2 lg:ml-auto">
+          <div className="flex flex-wrap items-center gap-2 lg:ml-auto">
             <Select value={periodo} onValueChange={onPeriodoChange}>
-              <SelectTrigger className="w-28">
+              <SelectTrigger className="w-full min-w-24 sm:w-28">
                 <SelectValue placeholder="Período" />
               </SelectTrigger>
               <SelectContent>
@@ -80,7 +80,7 @@ export function LogsTable({
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="outline" onClick={onRefetch}>
+            <Button variant="outline" onClick={onRefetch} className="w-full sm:w-auto">
               <ArrowsClockwiseIcon />
               Atualizar
             </Button>
@@ -88,7 +88,7 @@ export function LogsTable({
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="max-h-95 overflow-y-auto rounded-md border border-border">
+        <div className="max-h-95 overflow-auto rounded-md border border-border">
           {isLoading ? (
             <div className="space-y-2 p-3">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -96,72 +96,74 @@ export function LogsTable({
               ))}
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Timestamp</TableHead>
-                  <TableHead>Severidade</TableHead>
-                  <TableHead>Mensagem</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {error && (
+            <div className="min-w-[760px]">
+              <Table>
+                <TableHeader>
                   <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground">
-                      Não foi possível carregar os logs. Tente atualizar.
-                    </TableCell>
+                    <TableHead>Timestamp</TableHead>
+                    <TableHead>Severidade</TableHead>
+                    <TableHead>Mensagem</TableHead>
                   </TableRow>
-                )}
-                {!error && logs.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={3} className="text-center text-muted-foreground">
-                      Nenhum log encontrado para o período.
-                    </TableCell>
-                  </TableRow>
-                )}
-                {!error &&
-                  logs.map((log, index) => {
-                    const rowKey = `${log.timestamp}-${index}`;
-                    const expanded = !!expandedRows[rowKey];
-                    const mensagem = String(log.mensagem || "—");
-                    const pequena = mensagem.length > 82 && !expanded;
+                </TableHeader>
+                <TableBody>
+                  {error && (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center text-muted-foreground">
+                        Não foi possível carregar os logs. Tente atualizar.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {!error && logs.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center text-muted-foreground">
+                        Nenhum log encontrado para o período.
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {!error &&
+                    logs.map((log, index) => {
+                      const rowKey = `${log.timestamp}-${index}`;
+                      const expanded = !!expandedRows[rowKey];
+                      const mensagem = String(log.mensagem || "—");
+                      const pequena = mensagem.length > 82 && !expanded;
 
-                    return (
-                      <TableRow key={rowKey}>
-                        <TableCell>{formatTimestamp(log.timestamp)}</TableCell>
-                        <TableCell>
-                          <span
-                            className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${chipSeveridade(log.severidade)}`}
-                          >
-                            {String(log.severidade || "INFO").toUpperCase()}
-                          </span>
-                        </TableCell>
-                        <TableCell className="max-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className={expanded ? "break-all" : "truncate"}>
-                              {pequena ? `${mensagem.slice(0, 82)}...` : mensagem}
+                      return (
+                        <TableRow key={rowKey}>
+                          <TableCell>{formatTimestamp(log.timestamp)}</TableCell>
+                          <TableCell>
+                            <span
+                              className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold ${chipSeveridade(log.severidade)}`}
+                            >
+                              {String(log.severidade || "INFO").toUpperCase()}
                             </span>
-                            {mensagem.length > 82 && (
-                              <Button
-                                variant="ghost"
-                                size="icon-xs"
-                                onClick={() => toggleExpand(rowKey)}
-                                aria-label={expanded ? "Recolher mensagem" : "Expandir mensagem"}
-                              >
-                                {expanded ? <CaretUpIcon /> : <CaretDownIcon />}
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-              </TableBody>
-            </Table>
+                          </TableCell>
+                          <TableCell className="max-w-0">
+                            <div className="flex items-center gap-2">
+                              <span className={expanded ? "break-all" : "truncate"}>
+                                {pequena ? `${mensagem.slice(0, 82)}...` : mensagem}
+                              </span>
+                              {mensagem.length > 82 && (
+                                <Button
+                                  variant="ghost"
+                                  size="icon-xs"
+                                  onClick={() => toggleExpand(rowKey)}
+                                  aria-label={expanded ? "Recolher mensagem" : "Expandir mensagem"}
+                                >
+                                  {expanded ? <CaretUpIcon /> : <CaretDownIcon />}
+                                </Button>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </div>
 
-        <div className="flex items-center justify-between text-sm text-muted-foreground">
+        <div className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>
             Página {page} de {Math.max(1, totalPages)} • {pageSize} visíveis por vez
           </span>
