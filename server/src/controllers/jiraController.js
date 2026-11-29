@@ -1,5 +1,5 @@
 const empresaModel = require("../models/empresaModel");
-const { buscarChamadosEquipe } = require("../service/jiraService");
+const { buscarChamadosEquipe } = require("../services/jiraService");
 
 async function buscarChamadosEquipeController(req, res) {
   try {

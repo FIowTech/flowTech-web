@@ -121,13 +121,10 @@ async function cadastrar(req, res) {
 }
 
 async function sair(req, res) {
-  const token = req.cookies?.access_token;
-  if (token) {
-    res.clearCookie("access_token");
-    res.clearCookie("autenticado");
-  }
-
-  return res.status(200).json({ message: "Logout realizado." });
+  return res.status(200).json({
+    message:
+      "Logout realizado com sucesso. No fluxo Bearer, o cliente deve descartar o token localmente.",
+  });
 }
 
 async function buscar(req, res) {
@@ -151,7 +148,7 @@ async function buscar(req, res) {
   } catch (error) {
     const message = error.message || error.sqlMessage;
     if (message) {
-      res.status(403).json({ message });
+      res.status(500).json({ message });
       return;
     }
     res.status(500).json({ message: "Erro interno no servidor." });

@@ -72,7 +72,7 @@ async function cadastrar(req, res) {
   } catch (error) {
     const message = error.message || error.sqlMessage;
     if (message) {
-      res.status(403).send({ message });
+      res.status(500).send({ message });
       return;
     }
     res.status(500).send({ message: "Erro interno no servidor." });
@@ -105,7 +105,7 @@ async function buscarPorId(req, res) {
   } catch (error) {
     const message = error.message || error.sqlMessage;
     if (message) {
-      res.status(403).send({ message });
+      res.status(500).send({ message });
       return;
     }
     res.status(500).send({ message: "Erro interno no servidor." });
@@ -160,7 +160,7 @@ async function configurarJira(req, res) {
   } catch (error) {
     const message = error.message || error.sqlMessage;
     if (message) {
-      res.status(403).json({ message });
+      res.status(500).json({ message });
       return;
     }
     res.status(500).json({ message: "Erro interno no servidor." });

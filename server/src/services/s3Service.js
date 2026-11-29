@@ -6,7 +6,8 @@ const {
 } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
-const client = require("../config/s3");
+const { getS3Client } = require("../aws/s3-client");
+const client = getS3Client();
 
 // BUCKET_NAME_ETL é o nome atual; AWS_S3_BUCKET continua aceito como alternativa.
 const BUCKET = process.env.BUCKET_NAME_ETL || process.env.AWS_S3_BUCKET;

@@ -1,7 +1,7 @@
-import { buscarChamadosJira } from "./jiraService.js";
+const { buscarChamadosEquipe } = require("./jiraService");
 
 async function buscarChamadosPorResponsavel(empresa) {
-  const chamados = await buscarChamadosJira(empresa);
+  const chamados = await buscarChamadosEquipe(empresa);
 
   console.log("Quantidade de chamados recebidos:", chamados.length);
   console.log("Primeiro chamado:", chamados[0]);
@@ -27,3 +27,7 @@ async function buscarChamadosPorResponsavel(empresa) {
     dados,
   };
 }
+
+module.exports = {
+  buscarChamadosPorResponsavel,
+};

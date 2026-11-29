@@ -8,6 +8,7 @@ const embarcadosRouter = require("./embarcados");
 const codigoDeAcessoRouter = require("./codigos-acesso");
 const componentesRouter = require("./componentes");
 const jiraRouter = require("./jira");
+const dashboardRouter = require("./dashboard");
 
 const goldRouter = require("./gold");
 
@@ -22,6 +23,7 @@ router.use("/embarcados", authMiddleware, embarcadosRouter);
 router.use("/codigos", authMiddleware, codigoDeAcessoRouter);
 router.use("/componentes", authMiddleware, componentesRouter);
 router.use("/jira", authMiddleware, jiraRouter);
+router.use("/dashboard", authMiddleware, dashboardRouter);
 
 router.use("/gold", authMiddleware, goldRouter);
 

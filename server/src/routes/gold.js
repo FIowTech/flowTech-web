@@ -3,11 +3,6 @@ const goldController = require("../controllers/goldController");
 
 const router = express.Router();
 
-// situação de todos os embarcados da empresa 
-router.get("/resumo0", function (req, res) {
-  goldController.resumo0(req, res);
-});
-
 router.get("/resumo", function (req, res) {
   goldController.resumo(req, res);
 });

@@ -2,7 +2,7 @@ const empresaModel = require("../models/empresaModel");
 
 const {
   buscarChamadosPorResponsavel,
-} = require("../service/dashboardService");
+} = require("../services/dashboardService");
 
 async function getChamadosPorResponsavel(req, res) {
   try {
@@ -17,7 +17,9 @@ async function getChamadosPorResponsavel(req, res) {
     // Busca os dados da empresa e suas credenciais Jira
     const empresaResponse = await empresaModel.buscarPorId(empresa_id);
 
-    const empresa = empresaResponse.data?.[0];
+    const empresa = Array.isArray(empresaResponse.data)
+      ? empresaResponse.data[0]
+      : empresaResponse.data;
 
     if (!empresa) {
       return res.status(404).json({

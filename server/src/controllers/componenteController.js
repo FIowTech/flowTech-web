@@ -12,7 +12,7 @@ async function buscar(_, res) {
   } catch (error) {
     const message = error.message || error.sqlMessage;
     if (message) {
-      res.status(403).send({ message });
+      res.status(500).send({ message });
       return;
     }
     res.status(500).send({ message: "Erro interno no servidor." });
