@@ -3,7 +3,9 @@ import { EmbarcadoEditForm } from "@/components/embarcados/forms/embarcado-edit-
 import MetricasEmbarcado from "@/components/embarcados/metricas-embarcado";
 import { Relogio } from "@/components/relogio";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useFetchEmbarcados } from "@/hooks/useFetchEmbarcados";
 import { useFetchEmpresa } from "@/hooks/useFetchEmpresa";
@@ -187,12 +189,12 @@ export default function EmbarcadosPage() {
         </div>
 
         <div className="w-full">
-          <input
+          <Input
             type="text"
             placeholder="Buscar por apelido, modelo ou localidade..."
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            className="w-full bg-background border border-border rounded-md px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full"
           />
         </div>
 
@@ -228,15 +230,18 @@ export default function EmbarcadosPage() {
                           <h3 className="font-heading font-semibold text-base">
                             {servidor.apelido}
                           </h3>
-                          <span className={`text-xs px-2 py-0.5 rounded-full border ${
-                            statusString === "critico" 
-                              ? "border-red-500 text-red-500" 
-                              : statusString === "alerta" 
-                              ? "border-yellow-500 text-yellow-500" 
-                              : "border-green-500 text-green-500"
-                          }`}>
+                          <Badge
+                            variant="outline"
+                            className={`text-xs ${
+                              statusString === "critico"
+                                ? "border-red-500 text-red-500"
+                                : statusString === "alerta"
+                                  ? "border-yellow-500 text-yellow-500"
+                                  : "border-green-500 text-green-500"
+                            }`}
+                          >
                             {statusString === "critico" ? "Crítico" : statusString === "alerta" ? "Atenção" : "Controlado"}
-                          </span>
+                          </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {servidor.endereco_mac ?? "Endereço MAC não informado"} | {servidor.modelo ?? "Nome do servidor"}
@@ -274,28 +279,24 @@ export default function EmbarcadosPage() {
                     <div className="mt-2 p-4 border border-border rounded-md bg-background/50 flex flex-col space-y-4">
                       <div className="flex items-center justify-center gap-4 py-2 border-b border bg-background p-1 rounded-lg">
                         <div className="flex items-center justify-center gap-2 py-2 border-b border-border">
-                          <button
+                          <Button
                             type="button"
+                            size="sm"
+                            variant={abaDetalhe === "processos" ? "outline" : "ghost"}
                             onClick={() => setAbaDetalhe("processos")}
-                            className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all duration-300 ease-in-out cursor-pointer ${
-                              abaDetalhe === "processos"
-                                ? "bg-background border border-primary text-primary shadow-sm"
-                                : "text-muted-foreground hover:text-foreground"
-                            }`}
+                            className={abaDetalhe === "processos" ? "border-primary text-primary" : ""}
                           >
                             Processos
-                          </button>
-                          <button
+                          </Button>
+                          <Button
                             type="button"
+                            size="sm"
+                            variant={abaDetalhe === "alertas" ? "outline" : "ghost"}
                             onClick={() => setAbaDetalhe("alertas")}
-                            className={`px-4 py-1.5 rounded-md text-sm font-semibold transition-all duration-300 ease-in-out cursor-pointer ${
-                              abaDetalhe === "alertas"
-                                ? "bg-background border border-primary text-primary shadow-sm"
-                                : "text-muted-foreground hover:text-foreground"
-                            }`}
+                            className={abaDetalhe === "alertas" ? "border-primary text-primary" : ""}
                           >
                             Alertas
-                          </button>
+                          </Button>
                         </div>
                       </div>
 

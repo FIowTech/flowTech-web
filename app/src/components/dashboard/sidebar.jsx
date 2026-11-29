@@ -119,13 +119,13 @@ function SidebarItem({ to, text, icon: Icon }) {
   const handleSairClick = async () => {
     const result = await logout();
 
-    if (!result.success) {
+    if (!result?.success) {
       toast.add({ description: result.error, type: "error" });
       return;
     }
 
     toast.add({ description: "Você saiu da conta.", type: "success" });
-    navigate("/", { replace: true });
+    navigate("/login", { replace: true });
   };
 
   return (

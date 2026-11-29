@@ -107,21 +107,23 @@ function FiltrosForm({ regioes, filtros, onAplicar }) {
             const ativo = status.includes(opcao.id);
 
             return (
-              <button
+              <Button
                 key={opcao.id}
                 type="button"
+                variant={ativo ? "secondary" : "outline"}
+                size="sm"
                 aria-pressed={ativo}
                 onClick={() => alternarStatus(opcao.id)}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-all",
+                  "flex items-center gap-1.5 text-xs font-medium transition-all",
                   ativo
                     ? "border-primary bg-primary/10 text-foreground"
-                    : "border-border bg-background-light text-muted-foreground hover:bg-secondary",
+                    : "text-muted-foreground hover:bg-secondary",
                 )}
               >
                 <span className={cn("size-3 rounded-full", opcao.cor)} />
                 {opcao.nome}
-              </button>
+              </Button>
             );
           })}
         </div>

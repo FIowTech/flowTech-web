@@ -11,6 +11,7 @@ import { ArrowsClockwiseIcon } from "@phosphor-icons/react";
 import { useMemo, useState } from "react";
 import { useParams } from "react-router";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 
 const PAGE_SIZE = Number(import.meta.env.VITE_TABLE_PAGE_SIZE ?? 10);
 
@@ -209,16 +210,18 @@ export default function EmbarcadosDetailsPage() {
   return (
     <div className="w-full flex flex-col space-y-6">
       {/* Topbar */}
-      <div className="bg-background border border-border p-4 rounded-md w-full flex items-center justify-between">
-        <div>
-          <p>Embarcado – Detalhes</p>
-          <h2 className="text-xl font-bold">
-            {isLoadingEmbarcado ? "Carregando..." : embarcadoApelido}
-          </h2>
-        </div>
+      <Card className="w-full bg-background border border-border rounded-md">
+        <CardContent className="flex items-center justify-between gap-4">
+          <div>
+            <p>Embarcado – Detalhes</p>
+            <h2 className="text-xl font-bold">
+              {isLoadingEmbarcado ? "Carregando..." : embarcadoApelido}
+            </h2>
+          </div>
 
-        <Relogio />
-      </div>
+          <Relogio />
+        </CardContent>
+      </Card>
 
       {/* Seção - Métricas */}
       <div className="flex flex-col space-y-4">

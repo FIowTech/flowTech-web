@@ -1,5 +1,6 @@
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "react-router";
 
@@ -61,15 +62,9 @@ export function AlertDetails({ alert })
           />
         </Secao>
         <Link to={`/embarcados/${alert.id_embarcado}`}>
-        <button
-          type="button"
-          
-          className="w-full rounded-md border px-3 py-2 text-xs font-medium text-muted-foreground opacity-60"
-          
-        >
-          
-          Ver Logs/Traces
-        </button>
+          <Button type="button" variant="outline" className="w-full">
+            Ver Logs/Traces
+          </Button>
         </Link>
         
       </CardContent>

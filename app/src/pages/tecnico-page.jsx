@@ -10,6 +10,15 @@ import { ServidorDetalhes } from "@/components/dashboard/servidor-detalhes";
 import { ServidorMapa } from "@/components/dashboard/servidor-mapa";
 import { Relogio } from "@/components/relogio";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { useFetchEmbarcados } from "@/hooks/useFetchEmbarcados";
 import { useFetchEmpresa } from "@/hooks/useFetchEmpresa";
@@ -21,7 +30,11 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 const filtrosIniciais = { regiao: TODAS_AS_REGIOES, status: [] };
 
-export default function HomePage() {
+export default function HomePage({
+  canSwitchView = false,
+  viewMode = "tecnico",
+  onViewModeChange,
+}) {
   const usuario = useAuth((state) => state.usuario);
   const { empresa } = useFetchEmpresa();
   const { embarcados, resumo, isLoading } = useFetchEmbarcados();
@@ -138,14 +151,37 @@ export default function HomePage() {
   return (
     <div className="w-full flex flex-col space-y-6">
       {/* topbar */}
-      <div className="bg-background border border-border p-4 rounded-md w-full flex items-center justify-between">
-        <div>
-          <p>Olá, {usuario?.nome ?? "usuário"}!</p>
-          <h2 className="text-xl">{empresa?.razao_social}</h2>
-        </div>
+      <Card className="w-full bg-background border border-border rounded-md">
+        <CardContent className="flex items-center justify-between gap-4">
+          <div>
+            <p>Olá, {usuario?.nome ?? "usuário"}!</p>
+            <h2 className="text-xl">{empresa?.razao_social}</h2>
+          </div>
 
-        <Relogio />
-      </div>
+          <div className="flex items-center gap-3">
+            {canSwitchView && (
+              <div className="flex items-center gap-2">
+                <Label htmlFor="ver-como-home" className="text-xs text-muted-foreground">
+                  Ver como
+                </Label>
+                <Select
+                  value={viewMode}
+                  onValueChange={(value) => onViewModeChange?.(value)}
+                >
+                  <SelectTrigger id="ver-como-home" className="w-[140px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="gerente">Gerente</SelectItem>
+                    <SelectItem value="tecnico">Técnico</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <Relogio />
+          </div>
+        </CardContent>
+      </Card>
 
       {/* resumo */}
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2">

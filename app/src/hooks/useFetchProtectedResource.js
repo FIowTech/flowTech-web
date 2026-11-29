@@ -31,7 +31,7 @@ export const useFetchProtectedResource = (endpoint) => {
         if (!response.ok) {
           throw new Error(data.message || "Não foi possível buscar o recurso.");
         }
-        setResource(data.result);
+        setResource(data.result ?? data.data ?? null);
       } catch (error) {
         const message =
           (error instanceof Error && error.message) ||

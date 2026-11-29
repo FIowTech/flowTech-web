@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 
 const visoes = [
   { id: "mapa", nome: "Mapa" },
@@ -14,9 +15,11 @@ export function SeletorVisao({ value, onChange }) {
       className="inline-flex self-start rounded-lg bg-secondary p-1"
     >
       {visoes.map((visao) => (
-        <button
+        <Button
           key={visao.id}
           type="button"
+          size="sm"
+          variant={value === visao.id ? "outline" : "ghost"}
           aria-pressed={value === visao.id}
           onClick={() => onChange(visao.id)}
           className={cn(
@@ -27,7 +30,7 @@ export function SeletorVisao({ value, onChange }) {
           )}
         >
           {visao.nome}
-        </button>
+        </Button>
       ))}
     </div>
   );

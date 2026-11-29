@@ -151,13 +151,14 @@ export default function ExposicaoPage() {
             <Dialog>
               <DialogTrigger
                 render={
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     aria-label="Entenda o conceito de Exposição de Veículos nos Pórticos"
-                    className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer rounded-full p-1"
                   >
                     <Info className="h-4 w-4" />
-                  </button>
+                  </Button>
                 }
               />
 

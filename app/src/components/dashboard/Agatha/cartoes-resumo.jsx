@@ -1,4 +1,6 @@
 
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+
 const cards = [
   {
     id: "alerta",
@@ -24,39 +26,48 @@ export default function SummaryCards({
   quantidadeAlerta,
   quantidadeCritico,
 }) {
+  const handleSelecionarFiltro = (id) => {
+    onFilter(selectedFilter === id ? null : id);
+  };
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       {cards.map((card) => (
-        <button
+        <Card
           key={card.id}
-          type="button"
-          onClick={() =>
-            onFilter(selectedFilter === card.id ? null : card.id)
-          }
-          className={`flex flex-col gap-3 rounded-xl border bg-card p-5 text-left transition-all hover:-translate-y-1 hover:shadow-md ${
+          role="button"
+          tabIndex={0}
+          onClick={() => handleSelecionarFiltro(card.id)}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              handleSelecionarFiltro(card.id);
+            }
+          }}
+          className={`h-auto w-full cursor-pointer gap-3 rounded-xl border bg-card p-0 text-left whitespace-normal transition-all hover:-translate-y-1 hover:shadow-md ${
             selectedFilter === card.id
               ? `${card.border} ring-1 ring-current`
               : "border-border"
           }`}
         >
-          <div className="flex items-center justify-between">
+          <CardHeader className="flex flex-row items-center justify-between p-5 pb-0">
             <span className="text-sm font-medium text-muted-foreground">
               {card.title}
             </span>
 
-            <span
-              className={`size-2.5 rounded-full ${card.background}`}
-            />
-          </div>
+            <span className={`size-2.5 rounded-full ${card.background}`} />
+          </CardHeader>
 
-          <span className={`text-3xl font-bold ${card.color}`}>
-            {card.id === "alerta" ? quantidadeAlerta : quantidadeCritico}
-          </span>
+          <CardContent className="p-5 pt-3">
+            <span className={`block text-3xl font-bold ${card.color}`}>
+              {card.id === "alerta" ? quantidadeAlerta : quantidadeCritico}
+            </span>
 
-          <span className="text-xs text-muted-foreground">
-            {card.description}
-          </span>
-        </button>
+            <span className="mt-2 block text-xs text-muted-foreground">
+              {card.description}
+            </span>
+          </CardContent>
+        </Card>
       ))}
     </div>
   );

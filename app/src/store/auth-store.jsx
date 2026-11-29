@@ -22,7 +22,7 @@ export const useAuth = create()(
 
       cadastrar: (credentials) => cadastrar(credentials, set),
       login: (credentials) => login(credentials, set),
-      logout: () => logout(set),
+      logout: () => logout(set, get),
       salvarConfiguracoesJira: (configuracaoJira) =>
         salvarConfiguracoesJira(configuracaoJira, set, get),
       buscarEmpresa: () => buscarEmpresa(set, get)    }),
@@ -112,13 +112,40 @@ async function login(credentials, set) {
   }
 }
 
-function logout(set) {
-  set({
-    usuario: null,
-    token: null,
-    isLoggedIn: false,
-    error: null,
-  });
+async function logout(set, get) {
+  set({ isPending: true, error: null });
+
+  try {
+    const { token } = get();
+
+    if (token) {
+      await fetch(`${import.meta.env.VITE_BASE_API_URL}/usuarios/sair`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }).catch(() => null);
+    }
+
+    set({
+      usuario: null,
+      token: null,
+      isLoggedIn: false,
+      error: null,
+    });
+
+    return { success: true };
+  } catch (error) {
+    const message =
+      error instanceof Error && error.message
+        ? error.message
+        : "Erro inesperado ao realizar o logout.";
+
+    set({ error: message });
+    return { success: false, error: message };
+  } finally {
+    set({ isPending: false });
+  }
 }
 
 

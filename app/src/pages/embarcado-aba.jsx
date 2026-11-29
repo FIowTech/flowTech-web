@@ -298,8 +298,11 @@ export default function ModalDetalhesEmbarcado({
 
         <div className="flex gap-4 border-b border-border px-6">
           {ABAS.map((aba) => (
-            <button
+            <Button
               key={aba}
+              type="button"
+              size="sm"
+              variant={abaAtiva === aba ? "outline" : "ghost"}
               onClick={() => setAbaAtiva(aba)}
               className={`cursor-pointer border-b-2 px-4 py-3 text-sm font-semibold uppercase tracking-wider transition-all ${
                 abaAtiva === aba
@@ -308,7 +311,7 @@ export default function ModalDetalhesEmbarcado({
               }`}
             >
               {aba}
-            </button>
+            </Button>
           ))}
         </div>
 
