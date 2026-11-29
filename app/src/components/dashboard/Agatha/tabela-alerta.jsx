@@ -43,11 +43,13 @@ export default function AlertTable({
           <tbody className="divide-y divide-border">
             {alerts.map((alert) => (
               <tr
-               key={alert.id}
-               onClick={() => onSelectAlert(alert)}
-                className={`cursor-pointer transition-colors hover:bg-muted/50 ${
-                  selectedAlert?.id === alert.id ? "bg-primary/10" : ""
-               }`}
+                key={alert.id}
+                onClick={() => onSelectAlert(alert)}
+                className={`cursor-pointer transition-colors ${
+                  selectedAlert?.id === alert.id
+                    ? "bg-primary/10 hover:bg-primary/15"
+                    : "hover:bg-accent/70"
+                }`}
               >
                 <td className="px-4 py-4">
                   <span

@@ -55,7 +55,7 @@ export function AlertDetails({ alert })
         </Secao>
 
         <Secao titulo="Informações do equipamento">
-          <Linha label="Status da conexão:" valor="Não informado" />
+         
           <Linha
             label="Classificação sugerida:"
             valor={alert.estado}

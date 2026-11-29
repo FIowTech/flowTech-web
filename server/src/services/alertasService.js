@@ -33,12 +33,13 @@ function formatarDuracao(inicio, fim) {
   return `${String(minutos).padStart(2, "0")}:${String(segundos).padStart(2, "0")}`;
 }
 
+// A chave não inclui a situação: um evento "normal" precisa encontrar o
+// episódio aberto para encerrá-lo mantendo o último estado alerta/crítico.
 function chaveEpisodio(evento) {
   return [
     evento.id_embarcado,
     normalizarMac(evento.endereco_mac),
     evento.componente,
-    normalizarSituacao(evento.situacao),
   ].join("|");
 }
 
@@ -124,17 +125,8 @@ async function getAlertas({
     if (!evento) continue;
     if (String(evento.id_empresa) !== String(empresa_id)) continue;
 
-    const situacaoEvento = normalizarSituacao(evento.situacao);
-    // A fila só mostra alerta/crítico; normais não são enviados ao front.
-    if (situacaoEvento === "normal") continue;
-
-    if (
-      !isMissingSituacao(situacao) &&
-      situacaoEvento !== normalizarSituacao(situacao)
-    ) {
-      continue;
-    }
-
+    // Não filtrar "normal" aqui: ele encerra o episódio aberto.
+    // O filtro por situação é aplicado depois do agrupamento.
     const dataInicio = parseTimestampSaoPaulo(evento.data_inicio);
     if (!dataInicio || dataInicio < inicio || dataInicio > fim) continue;
 
@@ -149,10 +141,25 @@ async function getAlertas({
   for (const { evento } of eventos) {
     const chave = chaveEpisodio(evento);
     const aberto = abertos.get(chave);
+    const situacaoEvento = normalizarSituacao(evento.situacao);
+
+    // "normal" encerra o episódio, mas não vira item e não apaga o último
+    // estado alerta/crítico.
+    if (situacaoEvento === "normal") {
+      if (aberto) {
+        aberto.em_andamento = false;
+        aberto.data_fim =
+          evento.data_fim ?? aberto.data_fim ?? evento.data_inicio;
+        abertos.delete(chave);
+      }
+      continue;
+    }
 
     if (evento.em_andamento === true) {
       if (aberto) {
-        // Continuação: mantém o início original e congela o fim no último JSON.
+        // Continuação: mantém o início original, congela o fim no último JSON
+        // e reflete o último estado não-normal (ex.: Alerta -> Crítico).
+        aberto.situacao = situacaoEvento;
         aberto.data_fim = evento.data_fim ?? aberto.data_fim;
         continue;
       }
@@ -165,6 +172,7 @@ async function getAlertas({
 
     // em_andamento !== true encerra o episódio aberto; não cria um novo.
     if (aberto) {
+      aberto.situacao = situacaoEvento;
       aberto.em_andamento = false;
       aberto.data_fim =
         evento.data_fim ?? aberto.data_fim ?? evento.data_inicio;
@@ -176,14 +184,21 @@ async function getAlertas({
     episodios.push(criarEpisodio(evento));
   }
 
-  episodios.sort((a, b) => {
+  const episodiosFiltrados = isMissingSituacao(situacao)
+    ? episodios
+    : episodios.filter(
+        (episodio) =>
+          episodio.situacao === normalizarSituacao(situacao),
+      );
+
+  episodiosFiltrados.sort((a, b) => {
     const dataA = parseTimestampSaoPaulo(a.data_inicio);
     const dataB = parseTimestampSaoPaulo(b.data_inicio);
     return (dataB?.getTime() ?? 0) - (dataA?.getTime() ?? 0);
   });
 
-  const total = episodios.length;
-  const result = episodios
+  const total = episodiosFiltrados.length;
+  const result = episodiosFiltrados
     .slice(offset, offset + limit)
     .map((episodio) => converterEpisodio(episodio));
 
