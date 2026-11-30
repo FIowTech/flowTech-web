@@ -11,7 +11,9 @@ RUN npm ci
 COPY app/ ./
 
 # Em produção, frontend e API rodam no mesmo host
-ARG VITE_BASE_API_URL=/api
+ARG VITE_BASE_API_URL=http://3.141.238.158:80/api
+ARG VITE_JAVA_SERVER=http://3.141.238.158:8080/relatorio
+ENV VITE_JAVA_SERVER=$VITE_JAVA_SERVER
 ENV VITE_BASE_API_URL=$VITE_BASE_API_URL
 
 RUN npm run build
