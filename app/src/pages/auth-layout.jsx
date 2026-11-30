@@ -39,7 +39,7 @@ const benefitCardContents = [
 export default function AuthLayout() {
   return (
     <div className="w-full min-h-dvh flex flex-col lg:flex-row">
-      <div className="relative max-w-xl flex flex-col space-y-8 py-4 px-8 bg-background">
+      <div className="relative w-full bg-background px-4 py-4 sm:px-6 lg:max-w-xl lg:px-8">
         <Link to="/">
           <Badge
             variant="outline"
@@ -50,8 +50,8 @@ export default function AuthLayout() {
           </Badge>
         </Link>
 
-        <div className="flex flex-col space-y-12">
-          <h1 className="text-4xl font-heading font-bold mb-6 tracking-wide leading-relaxed">
+        <div className="mt-6 flex flex-col space-y-8 sm:space-y-10">
+          <h1 className="mb-2 text-2xl font-heading font-bold leading-snug tracking-wide sm:mb-4 sm:text-4xl sm:leading-relaxed">
             Observabilidade total acessando o
             <span className="font-bold italic text-primary bg-primary-foreground">
               Vision Center
@@ -63,7 +63,7 @@ export default function AuthLayout() {
             fazer a diferença para a operação da sua Empresa.
           </span>
 
-          <div className="relative z-10 mt-10 grid grid-cols-2 gap-3 lg:mt-auto">
+          <div className="relative z-10 mt-2 hidden grid-cols-2 gap-3 sm:grid lg:mt-auto">
             {benefitCardContents.map((item) => (
               <Card
                 key={item.id}
@@ -86,7 +86,7 @@ export default function AuthLayout() {
         </div>
       </div>
 
-      <div className="w-full flex items-center justify-center">
+      <div className="flex w-full items-center justify-center px-2 pb-6 sm:px-4 lg:pb-0">
         <Outlet />
       </div>
     </div>

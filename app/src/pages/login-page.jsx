@@ -84,10 +84,10 @@ export default function LoginPage() {
   });
 
   return (
-    <div className="min-w-lg flex flex-col items-center space-y-12">
+    <div className="flex w-full max-w-md flex-col items-center space-y-8 px-4 py-6 sm:space-y-10 sm:px-6">
       <div className="flex items-center space-x-2">
         <img src={theme=="light" ? logoFlowtech : logoFlowtechDark} alt="FlowTech Logo" className="w-12" />
-        <h2 className="text-4xl font-heading font-bold -ml-4 pt-2">lowTech</h2>
+        <h2 className="pt-2 -ml-4 text-3xl font-heading font-bold sm:text-4xl">lowTech</h2>
       </div>
 
       <form onSubmit={handleSubmit} className="w-full">
@@ -135,7 +135,7 @@ export default function LoginPage() {
               </Field>
             </FieldGroup>
           </CardContent>
-          <CardFooter className="flex flex-col items-end space-y-2 bg-background-light">
+          <CardFooter className="flex flex-col items-start gap-2 bg-background-light sm:items-end">
             <Button
               type="submit"
               className="w-full"
@@ -149,7 +149,7 @@ export default function LoginPage() {
                 "Entrar"
               )}
             </Button>
-            <p className="flex flex-row gap-1 text-xs">
+            <p className="flex flex-wrap gap-1 text-xs">
               Ainda não tem uma conta?
               <Link to="/cadastrar" className="text-primary-hover underline">
                 Registre-se aqui
