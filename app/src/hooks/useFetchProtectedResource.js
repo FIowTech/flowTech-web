@@ -1,6 +1,6 @@
 import { toast } from "@/components/ui/toast";
 import { useAuth } from "@/store/auth-store";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export const useFetchProtectedResource = (endpoint) => {
   const authToken = useAuth((state) => state.token);
@@ -9,7 +9,9 @@ export const useFetchProtectedResource = (endpoint) => {
   const [error, setError] = useState(null);
 
   const [refetchTrigger, setRefetchTrigger] = useState(0);
-  const refetch = () => setRefetchTrigger((prev) => prev + 1);
+  const refetch = useCallback(() => {
+    setRefetchTrigger((prev) => prev + 1);
+  }, []);
 
   useEffect(() => {
     const fetchResource = async () => {

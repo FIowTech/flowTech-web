@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useFetchProtectedResource } from "./useFetchProtectedResource";
 
 export const useFetchEmbarcados = () => {
@@ -39,6 +39,10 @@ export const useFetchEmbarcados = () => {
     });
   }, [embarcados, resumo]);
 
-  const refetch = () => { refetchEmb(); refetchGold(); };
+  const refetch = useCallback(() => {
+    refetchEmb();
+    refetchGold();
+  }, [refetchEmb, refetchGold]);
+
   return { embarcados: lista, resumo, isLoading, error, refetch };
 };

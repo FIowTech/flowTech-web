@@ -22,6 +22,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { pegarStatusServidor } from "@/utils/status-servidor";
 
+const AUTO_REFRESH_MS = Number(
+  import.meta.env.VITE_EMBARCADOS_REFRESH_MS ?? 300000,
+);
+
 function formatarNumero(valor) {
   if (valor === null || valor === undefined || valor === "") return "—";
   const numero = Number(valor);
@@ -106,6 +110,17 @@ export default function EmbarcadosPage() {
     carregarAlertas();
     return () => controller.abort();
   }, [abaDetalhe, expandidoId, token, alertasRefresh]);
+
+  useEffect(() => {
+    if (!token) return undefined;
+
+    const timerId = setInterval(() => {
+      refetch();
+      setAlertasRefresh((atual) => atual + 1);
+    }, AUTO_REFRESH_MS);
+
+    return () => clearInterval(timerId);
+  }, [token, refetch]);
 
   const handleVerNoMapa = (idEmbarcado) => {
     navigate(`/?selecionado=${idEmbarcado}`);
