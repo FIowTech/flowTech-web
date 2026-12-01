@@ -8,7 +8,15 @@ const {
   parseJsonSeguro,
 } = require("../utils/s3-utils");
 
-const PREFIXO_FALHAS = "03-gold/falhas";
+const PREFIXO_FALHAS = (
+  process.env.ALERTAS_FALHAS_PREFIXO ?? "03-gold/falhas"
+).replace(/\/+$/, "");
+const ALERTAS_S3_READ_CONCURRENCY = Number(
+  process.env.ALERTAS_S3_READ_CONCURRENCY ?? 12,
+);
+const ALERTAS_LAST_MODIFIED_MARGEM_HORAS = Number(
+  process.env.ALERTAS_LAST_MODIFIED_MARGEM_HORAS ?? 48,
+);
 
 // 7d é específico da fila de alertas; os demais serviços mantêm seus períodos.
 const PERIODOS_FALHAS = { ...PERIODOS_VALIDOS, "7d": 7 * 24 };
@@ -16,6 +24,83 @@ const PERIODOS_FALHAS = { ...PERIODOS_VALIDOS, "7d": 7 * 24 };
 // Aceita qualquer subpasta (ex.: em_andamento/, encerrado/) dentro de falhas/.
 function isChaveValida(key) {
   return key.startsWith(`${PREFIXO_FALHAS}/`) && key.endsWith("_falha.json");
+}
+
+function validarConcorrencia(valor, fallback = 12) {
+  if (!Number.isFinite(valor) || valor < 1) return fallback;
+  return Math.floor(valor);
+}
+
+async function mapComLimite(itens, limite, mapper) {
+  if (!Array.isArray(itens) || itens.length === 0) return [];
+
+  const concorrencia = Math.min(
+    validarConcorrencia(limite, 12),
+    itens.length,
+  );
+  const resultados = new Array(itens.length);
+  let cursor = 0;
+
+  async function worker() {
+    while (true) {
+      const idx = cursor;
+      cursor += 1;
+      if (idx >= itens.length) return;
+      resultados[idx] = await mapper(itens[idx], idx);
+    }
+  }
+
+  await Promise.all(Array.from({ length: concorrencia }, () => worker()));
+  return resultados;
+}
+
+function extrairDataDaChave(key) {
+  if (!key) return null;
+
+  // padrão mais comum: .../ano=YYYY/mes=MM/dia=DD/...
+  const porMesDia = key.match(/ano=(\d{4})\/mes=(\d{2})\/dia=(\d{2})\//);
+  if (porMesDia) {
+    const [, ano, mes, dia] = porMesDia;
+    return new Date(`${ano}-${mes}-${dia}T00:00:00-03:00`);
+  }
+
+  // fallback: .../ano=YYYY/dia=DDD/... (dia do ano)
+  const porDiaAno = key.match(/ano=(\d{4})\/dia=(\d{1,3})\//);
+  if (porDiaAno) {
+    const [, ano, dia] = porDiaAno;
+    const base = new Date(`${ano}-01-01T00:00:00-03:00`);
+    base.setDate(base.getDate() + Number(dia) - 1);
+    return base;
+  }
+
+  return null;
+}
+
+function objetoPodeConterDadosNoPeriodo(objeto, inicio, fim) {
+  const key = objeto?.Key;
+  if (!key) return false;
+
+  const dataNaChave = extrairDataDaChave(key);
+  if (dataNaChave) {
+    const margemMs = 24 * 60 * 60 * 1000;
+    return (
+      dataNaChave.getTime() >= inicio.getTime() - margemMs &&
+      dataNaChave.getTime() <= fim.getTime() + margemMs
+    );
+  }
+
+  if (objeto?.LastModified) {
+    const margemMs = Math.max(0, ALERTAS_LAST_MODIFIED_MARGEM_HORAS) * 3600000;
+    const lastModifiedMs = new Date(objeto.LastModified).getTime();
+    if (Number.isFinite(lastModifiedMs)) {
+      return (
+        lastModifiedMs >= inicio.getTime() - margemMs &&
+        lastModifiedMs <= fim.getTime() + margemMs
+      );
+    }
+  }
+
+  return true;
 }
 
 // O exemplo do contrato (13:25:20 -> 13:25:58 = "00:38") usa MINUTOS:SEGUNDOS.
@@ -112,31 +197,42 @@ async function getAlertas({
     keyFilter: isChaveValida,
   });
 
-  const eventos = [];
+  const objetosCandidatos = objetos.filter((objeto) =>
+    objetoPodeConterDadosNoPeriodo(objeto, inicio, fim),
+  );
 
-  for (const objeto of objetos) {
-    if (!objeto.Key) continue;
+  const eventos = (
+    await mapComLimite(
+      objetosCandidatos,
+      ALERTAS_S3_READ_CONCURRENCY,
+      async (objeto) => {
+        if (!objeto?.Key) return null;
 
-    const evento = await lerObjetoTextoPorKey({
-      bucket: process.env.AWS_S3_BUCKET,
-      key: objeto.Key,
-    }).then(parseJsonSeguro);
+        const evento = await lerObjetoTextoPorKey({
+          bucket: process.env.AWS_S3_BUCKET,
+          key: objeto.Key,
+        }).then(parseJsonSeguro);
 
-    if (!evento) continue;
-    if (String(evento.id_empresa) !== String(empresa_id)) continue;
+        if (!evento) return null;
+        if (String(evento.id_empresa) !== String(empresa_id)) return null;
 
-    // Não filtrar "normal" aqui: ele encerra o episódio aberto.
-    // O filtro por situação é aplicado depois do agrupamento.
-    const dataInicio = parseTimestampSaoPaulo(evento.data_inicio);
-    if (!dataInicio || dataInicio < inicio || dataInicio > fim) continue;
+        // Não filtrar "normal" aqui: ele encerra o episódio aberto.
+        // O filtro por situação é aplicado depois do agrupamento.
+        const dataInicio = parseTimestampSaoPaulo(evento.data_inicio);
+        if (!dataInicio || dataInicio < inicio || dataInicio > fim) return null;
 
-    eventos.push({ evento, dataInicio });
-  }
+        return { evento, dataInicio };
+      },
+    )
+  ).filter(Boolean);
 
   eventos.sort((a, b) => a.dataInicio.getTime() - b.dataInicio.getTime());
 
   const episodios = [];
   const abertos = new Map();
+  const situacaoFiltroNormalizada = isMissingSituacao(situacao)
+    ? null
+    : normalizarSituacao(situacao);
 
   for (const { evento } of eventos) {
     const chave = chaveEpisodio(evento);
@@ -184,11 +280,10 @@ async function getAlertas({
     episodios.push(criarEpisodio(evento));
   }
 
-  const episodiosFiltrados = isMissingSituacao(situacao)
+  const episodiosFiltrados = !situacaoFiltroNormalizada
     ? episodios
     : episodios.filter(
-        (episodio) =>
-          episodio.situacao === normalizarSituacao(situacao),
+        (episodio) => episodio.situacao === situacaoFiltroNormalizada,
       );
 
   episodiosFiltrados.sort((a, b) => {
