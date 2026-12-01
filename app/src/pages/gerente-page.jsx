@@ -107,7 +107,7 @@ export default function HomePage({
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="font-medium">
-                Quantidade de Alertas por Componente
+                Quantidade de Capturas irregulares por Componente
               </span>
               <Dialog open={open} onOpenChange={setOpen}>
                 <DialogTrigger
