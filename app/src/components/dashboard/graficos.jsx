@@ -322,7 +322,7 @@ export function GraficoDonut({ labels, linhas }) {
   // ==========================================
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-center gap-6 w-full h-full">
+    <div className="flex flex-col sm:flex-row items-center justify-center gap-32 w-full h-full">
 
       {/* GRÁFICO DE ROSCA */}
       <div className="w-48 h-48 shrink-0">

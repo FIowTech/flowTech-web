@@ -62,7 +62,9 @@ export default function HomePage({
       <Card className="w-full bg-background border border-border rounded-md">
         <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-xs text-text-muted">Olá, {usuario?.nome ?? "usuário"}!</p>
+            <p className="text-xs text-text-muted">
+              Olá, {usuario?.nome ?? "usuário"}!
+            </p>
             <h2 className="font-heading text-xl font-semibold">
               {empresa?.razao_social}
             </h2>
@@ -100,7 +102,7 @@ export default function HomePage({
           </div>
         </CardContent>
       </Card>
-      <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+      <section className="w-full">
         <Card size="sm" className="border border-border xl:col-span-8">
           <CardHeader>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -199,7 +201,7 @@ export default function HomePage({
               </span>
             </div>
           </CardHeader>
-          <CardContent className="p-2 sm:p-5 -space-y-2">
+          <CardContent className="flex justify-center p-2 sm:p-5 -space-y-2">
             <div className="m-2">
               <GraficoDonut
                 labels={componentesAlertas.map((componente) =>
@@ -218,7 +220,7 @@ export default function HomePage({
           </CardContent>
         </Card>
 
-        <div className="xl:col-span-4">
+        {/* <div className="xl:col-span-4">
           <InsightsPeriodo
             totalAlertas={totalAlertas}
             periodo={periodo}
@@ -226,7 +228,7 @@ export default function HomePage({
             servidoresSemAlertas={null}
             totalServidores={null}
           />
-        </div>
+        </div> */}
       </section>
 
       <section className="grid grid-cols-1 gap-6 xl:grid-cols-12">
