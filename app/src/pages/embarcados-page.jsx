@@ -25,6 +25,7 @@ import { useNavigate, useSearchParams } from "react-router";
 const AUTO_REFRESH_MS = Number(
   import.meta.env.VITE_EMBARCADOS_REFRESH_MS ?? 300000,
 );
+const VIEW_MODE_STORAGE_KEY = "flowtech:view-mode";
 
 function formatarNumero(valor) {
   if (valor === null || valor === undefined || valor === "") return "—";
@@ -129,6 +130,11 @@ export default function EmbarcadosPage() {
   }, [token, refetch]);
 
   const handleVerNoMapa = (idEmbarcado) => {
+    try {
+      sessionStorage.setItem(VIEW_MODE_STORAGE_KEY, "tecnico");
+    } catch (error) {
+      void error;
+    }
     navigate(`/?selecionado=${idEmbarcado}`);
   };
 

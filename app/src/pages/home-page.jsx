@@ -7,12 +7,32 @@ const VISOES = {
   gerente: "gerente",
   tecnico: "tecnico",
 };
+const VIEW_MODE_STORAGE_KEY = "flowtech:view-mode";
 
 export default function HomePage() {
   const usuario = useAuth((state) => state.usuario);
 
   const podeAlternarVisao = (usuario?.nivel_acesso ?? 2) <= 1;
-  const [visaoSelecionada, setVisaoSelecionada] = useState(VISOES.gerente);
+  const [visaoSelecionada, setVisaoSelecionada] = useState(() => {
+    try {
+      const valorSalvo = sessionStorage.getItem(VIEW_MODE_STORAGE_KEY);
+      return valorSalvo === VISOES.tecnico || valorSalvo === VISOES.gerente
+        ? valorSalvo
+        : VISOES.gerente;
+    } catch (error) {
+      void error;
+      return VISOES.gerente;
+    }
+  });
+
+  const handleViewModeChange = (value) => {
+    setVisaoSelecionada(value);
+    try {
+      sessionStorage.setItem(VIEW_MODE_STORAGE_KEY, value);
+    } catch (error) {
+      void error;
+    }
+  };
 
   const visaoAtual = podeAlternarVisao ? visaoSelecionada : VISOES.tecnico;
 
@@ -21,7 +41,7 @@ export default function HomePage() {
       <GerentePage
         canSwitchView={podeAlternarVisao}
         viewMode={visaoSelecionada}
-        onViewModeChange={setVisaoSelecionada}
+        onViewModeChange={handleViewModeChange}
       />
     );
   }
@@ -30,7 +50,7 @@ export default function HomePage() {
     <TecnicoPage
       canSwitchView={podeAlternarVisao}
       viewMode={visaoSelecionada}
-      onViewModeChange={setVisaoSelecionada}
+      onViewModeChange={handleViewModeChange}
     />
   );
 }
