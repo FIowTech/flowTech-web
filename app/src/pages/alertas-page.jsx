@@ -100,7 +100,7 @@ export default function AlertasPage() {
     <div className="flex flex-col gap-6">
       {/* Cabeçalho */}
       <header className="flex flex-col gap-1">
-        <Card className="bg-background">
+        <Card className="w-full bg-background border border-border rounded-md">
           <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <h2 className="block text-xs text-muted-foreground">
@@ -108,7 +108,7 @@ export default function AlertasPage() {
               </h2>
 
               <h1 className="font-heading text-xl font-semibold">
-                <span className="text-primary-hover">
+                <span className="font-heading">
                   {usuario?.nome} • {cargo}
                 </span>
               </h1>

@@ -1,26 +1,21 @@
-
 import {
-    Lightbulb,
-    AlertTriangle,
-    Users,
-    ChartNoAxesCombined,
-    CheckCircle,
+  AlertTriangle,
+  ChartNoAxesCombined,
+  CheckCircle,
+  Lightbulb,
+  Users,
 } from "lucide-react";
+import { Card } from "../ui/card";
 
 export function InsightsChamados({ labels = [], valores = [] }) {
-  const totalChamados = valores.reduce(
-    (total, valor) => total + valor,
-    0
-  );
+  const totalChamados = valores.reduce((total, valor) => total + valor, 0);
 
-  const indiceNaoAtribuido = labels.findIndex(
-    (nome) => nome.toLowerCase().includes("não atribuído")
+  const indiceNaoAtribuido = labels.findIndex((nome) =>
+    nome.toLowerCase().includes("não atribuído"),
   );
 
   const chamadosNaoAtribuidos =
-    indiceNaoAtribuido !== -1
-      ? valores[indiceNaoAtribuido]
-      : 0;
+    indiceNaoAtribuido !== -1 ? valores[indiceNaoAtribuido] : 0;
 
   const chamadosAtribuidos = totalChamados - chamadosNaoAtribuidos;
 
@@ -30,19 +25,15 @@ export function InsightsChamados({ labels = [], valores = [] }) {
       nome,
       total: valores[index],
     }))
-    .filter(
-      (item) =>
-        !item.nome.toLowerCase().includes("não atribuído")
-    );
+    .filter((item) => !item.nome.toLowerCase().includes("não atribuído"));
 
   // Ordena do menor para o maior número de chamados
   const integrantesOrdenados = [...integrantes].sort(
-    (a, b) => a.total - b.total
+    (a, b) => a.total - b.total,
   );
 
   const menorCarga = integrantesOrdenados[0];
-  const maiorCarga =
-    integrantesOrdenados[integrantesOrdenados.length - 1];
+  const maiorCarga = integrantesOrdenados[integrantesOrdenados.length - 1];
 
   // Identifica possível sobrecarga
   const possivelSobrecarga =
@@ -64,7 +55,8 @@ export function InsightsChamados({ labels = [], valores = [] }) {
   } else if (integrantes.length < 2) {
     primeiroInsight = {
       titulo: "Dados insuficientes para comparação",
-      descricao: "É necessário ter pelo menos dois integrantes com chamados atribuídos para avaliar a distribuição.",
+      descricao:
+        "É necessário ter pelo menos dois integrantes com chamados atribuídos para avaliar a distribuição.",
       icon: Users,
       cor: "text-blue-500",
       fundo: "bg-blue-500/10",
@@ -72,7 +64,8 @@ export function InsightsChamados({ labels = [], valores = [] }) {
   } else {
     primeiroInsight = {
       titulo: "Distribuição equilibrada",
-      descricao: "Não foi identificada uma diferença significativa na quantidade de chamados entre os integrantes.",
+      descricao:
+        "Não foi identificada uma diferença significativa na quantidade de chamados entre os integrantes.",
       icon: CheckCircle,
       cor: "text-green-500",
       fundo: "bg-green-500/10",
@@ -100,12 +93,10 @@ export function InsightsChamados({ labels = [], valores = [] }) {
   ];
 
   return (
-    <div className="bg-background border border-border rounded-2xl p-4 h-93 mt-3">
+    <Card className="p-4 h-full">
       <div className="flex items-center gap-3 mb-8">
         <Lightbulb className="text-amber-500" size={22} />
-        <h3 className="font-semibold text-base">
-          Insights do Período
-        </h3>
+        <h3 className="font-semibold text-base">Insights do Período</h3>
       </div>
 
       <div className="flex flex-col gap-10">
@@ -121,9 +112,7 @@ export function InsightsChamados({ labels = [], valores = [] }) {
               </div>
 
               <div className="min-w-0">
-                <p className="font-semibold text-sm">
-                  {insight.titulo}
-                </p>
+                <p className="font-semibold text-sm">{insight.titulo}</p>
 
                 <p className="text-xs text-muted-foreground">
                   {insight.descricao}
@@ -133,6 +122,6 @@ export function InsightsChamados({ labels = [], valores = [] }) {
           );
         })}
       </div>
-    </div>
+    </Card>
   );
 }

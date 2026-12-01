@@ -2,14 +2,15 @@ import { EmbarcadoCreateForm } from "@/components/embarcados/forms/embarcado-cre
 import { EmbarcadoEditForm } from "@/components/embarcados/forms/embarcado-edit-form";
 import MetricasEmbarcado from "@/components/embarcados/metricas-embarcado";
 import { Relogio } from "@/components/relogio";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useFetchEmbarcados } from "@/hooks/useFetchEmbarcados";
 import { useFetchEmpresa } from "@/hooks/useFetchEmpresa";
 import { useAuth } from "@/store/auth-store";
+import { pegarStatusServidor } from "@/utils/status-servidor";
 import {
   ArrowsCounterClockwiseIcon,
   CaretDownIcon,
@@ -20,7 +21,6 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { pegarStatusServidor } from "@/utils/status-servidor";
 
 const AUTO_REFRESH_MS = Number(
   import.meta.env.VITE_EMBARCADOS_REFRESH_MS ?? 300000,
@@ -30,7 +30,9 @@ function formatarNumero(valor) {
   if (valor === null || valor === undefined || valor === "") return "—";
   const numero = Number(valor);
   return Number.isFinite(numero)
-    ? new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(numero)
+    ? new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 }).format(
+        numero,
+      )
     : String(valor);
 }
 
@@ -45,9 +47,7 @@ function obterLimites(servidor, componente, limiteMaxPadrao) {
 
   return {
     limiteMax:
-      parametro?.limite_max ??
-      servidor[`limite_max_${componente}`] ??
-      null,
+      parametro?.limite_max ?? servidor[`limite_max_${componente}`] ?? null,
     limiteMin: parametro?.limite_min ?? null,
     limiteMaxPadrao,
   };
@@ -92,15 +92,21 @@ export default function EmbarcadosPage() {
         );
         const data = await response.json();
         if (!response.ok) {
-          throw new Error(data.message || "Não foi possível buscar os alertas.");
+          throw new Error(
+            data.message || "Não foi possível buscar os alertas.",
+          );
         }
         if (!Array.isArray(data.result)) {
-          throw new Error("A resposta da API de alertas está em formato inválido.");
+          throw new Error(
+            "A resposta da API de alertas está em formato inválido.",
+          );
         }
         setAlertas(data.result);
       } catch (error) {
         if (!controller.signal.aborted) {
-          setAlertasError(error.message || "Não foi possível buscar os alertas.");
+          setAlertasError(
+            error.message || "Não foi possível buscar os alertas.",
+          );
         }
       } finally {
         if (!controller.signal.aborted) setAlertasLoading(false);
@@ -157,19 +163,21 @@ export default function EmbarcadosPage() {
 
   return (
     <div className="w-full flex flex-col gap-6">
-      <Card className="bg-background border border-border rounded-md">
-        <div className="flex flex-col items-start justify-between gap-4 px-4 py-4 sm:flex-row sm:items-center">
+      <Card className="w-full bg-background border border-border rounded-md">
+        <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="block text-xs text-muted-foreground">Embarcados de</h2>
-            <h1 className="font-heading text-xl font-semibold">
-              {empresa && empresa.razao_social}
-            </h1>
+            <p className="text-xs text-text-muted">Embarcados de</p>
+            <h2 className="font-heading text-xl font-semibold">
+              {empresa?.razao_social}
+            </h2>
           </div>
 
-          <div className="hidden sm:block">
-            <Relogio />
+          <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
+            <div className="hidden sm:block">
+              <Relogio />
+            </div>
           </div>
-        </div>
+        </CardContent>
       </Card>
 
       <div className="bg-background p-4 flex flex-col gap-6 rounded-md border-2 border-border">
@@ -218,20 +226,24 @@ export default function EmbarcadosPage() {
         ) : (
           <div className="flex flex-col space-y-3">
             {embarcadosFiltrados.map((servidor) => {
-              const isExpanded = String(expandidoId) === String(servidor.id_embarcado);
-              const statusString = pegarStatusServidor(servidor);     
+              const isExpanded =
+                String(expandidoId) === String(servidor.id_embarcado);
+              const statusString = pegarStatusServidor(servidor);
               return (
                 <div key={servidor.id_embarcado} className="flex flex-col">
                   <div className="flex flex-col gap-4 bg-background border border-border rounded-md p-4 shadow-sm hover:border-primary/50 transition-all sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex min-w-0 items-center gap-4">
-                      <div className={`p-2 rounded-md border flex items-center justify-center ${
-                        statusString === "critico" 
-                          ? "border-red-500 text-red-500 bg-red-500/10" 
-                          : statusString === "alerta" 
-                          ? "border-yellow-500 text-yellow-500 bg-yellow-500/10" 
-                          : "border-green-500 text-green-500 bg-green-500/10"
-                      }`}>
-                        {statusString === "critico" || statusString === "alerta" ? (
+                      <div
+                        className={`p-2 rounded-md border flex items-center justify-center ${
+                          statusString === "critico"
+                            ? "border-red-500 text-red-500 bg-red-500/10"
+                            : statusString === "alerta"
+                              ? "border-yellow-500 text-yellow-500 bg-yellow-500/10"
+                              : "border-green-500 text-green-500 bg-green-500/10"
+                        }`}
+                      >
+                        {statusString === "critico" ||
+                        statusString === "alerta" ? (
                           <WarningCircleIcon className="w-5 h-5" />
                         ) : (
                           <CheckIcon className="w-5 h-5" />
@@ -253,11 +265,17 @@ export default function EmbarcadosPage() {
                                   : "border-green-500 text-green-500"
                             }`}
                           >
-                            {statusString === "critico" ? "Crítico" : statusString === "alerta" ? "Atenção" : "Controlado"}
+                            {statusString === "critico"
+                              ? "Crítico"
+                              : statusString === "alerta"
+                                ? "Atenção"
+                                : "Controlado"}
                           </Badge>
                         </div>
                         <p className="mt-0.5 text-xs text-muted-foreground break-all">
-                          {servidor.endereco_mac ?? "Endereço MAC não informado"} | {servidor.modelo ?? "Nome do servidor"}
+                          {servidor.endereco_mac ??
+                            "Endereço MAC não informado"}{" "}
+                          | {servidor.modelo ?? "Nome do servidor"}
                         </p>
                       </div>
                     </div>
@@ -273,13 +291,18 @@ export default function EmbarcadosPage() {
                         <MapPinIcon className="w-4 h-4" />
                       </Button>
 
-                      <EmbarcadoEditForm embarcado={servidor} refetchHandler={refetch} />
+                      <EmbarcadoEditForm
+                        embarcado={servidor}
+                        refetchHandler={refetch}
+                      />
 
                       <Button
                         variant="outline"
                         className="flex items-center gap-2 cursor-pointer w-full sm:w-auto"
                         onClick={() =>
-                          setExpandidoId(isExpanded ? null : servidor.id_embarcado)
+                          setExpandidoId(
+                            isExpanded ? null : servidor.id_embarcado,
+                          )
                         }
                       >
                         <span>Mais Detalhes</span>
@@ -295,18 +318,30 @@ export default function EmbarcadosPage() {
                           <Button
                             type="button"
                             size="sm"
-                            variant={abaDetalhe === "processos" ? "outline" : "ghost"}
+                            variant={
+                              abaDetalhe === "processos" ? "outline" : "ghost"
+                            }
                             onClick={() => setAbaDetalhe("processos")}
-                            className={abaDetalhe === "processos" ? "border-primary text-primary" : ""}
+                            className={
+                              abaDetalhe === "processos"
+                                ? "border-primary text-primary"
+                                : ""
+                            }
                           >
                             Processos
                           </Button>
                           <Button
                             type="button"
                             size="sm"
-                            variant={abaDetalhe === "alertas" ? "outline" : "ghost"}
+                            variant={
+                              abaDetalhe === "alertas" ? "outline" : "ghost"
+                            }
                             onClick={() => setAbaDetalhe("alertas")}
-                            className={abaDetalhe === "alertas" ? "border-primary text-primary" : ""}
+                            className={
+                              abaDetalhe === "alertas"
+                                ? "border-primary text-primary"
+                                : ""
+                            }
                           >
                             Alertas
                           </Button>
@@ -322,45 +357,61 @@ export default function EmbarcadosPage() {
                       ) : (
                         <div className="flex flex-col space-y-3 py-2">
                           {alertasLoading ? (
-                            <div className="flex justify-center p-4"><Spinner /></div>
+                            <div className="flex justify-center p-4">
+                              <Spinner />
+                            </div>
                           ) : alertasError ? (
-                            <p className="p-3 text-sm text-destructive">{alertasError}</p>
+                            <p className="p-3 text-sm text-destructive">
+                              {alertasError}
+                            </p>
                           ) : alertas.length === 0 ? (
                             <p className="p-3 text-sm text-muted-foreground">
                               Nenhum alerta recente encontrado.
                             </p>
                           ) : (
                             alertas.slice(0, 10).map((alerta, index) => {
-                              const nivel = String(alerta.nivel ?? "").toLowerCase();
+                              const nivel = String(
+                                alerta.nivel ?? "",
+                              ).toLowerCase();
                               const critico = nivel === "critico";
                               const unidade = alerta.unidade_medida
                                 ? ` ${alerta.unidade_medida}`
                                 : "";
 
                               return (
-                                 <div
-                                   key={`${alerta.momento}-${alerta.componente}-${alerta.parametro}-${index}`}
-                                   className="flex flex-col justify-between gap-2 rounded-md border border-border bg-background p-3 sm:flex-row sm:items-center"
-                                 >
+                                <div
+                                  key={`${alerta.momento}-${alerta.componente}-${alerta.parametro}-${index}`}
+                                  className="flex flex-col justify-between gap-2 rounded-md border border-border bg-background p-3 sm:flex-row sm:items-center"
+                                >
                                   <span className="shrink-0 font-mono text-xs text-muted-foreground">
                                     {alerta.momento ?? "Horário não informado"}
                                   </span>
                                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                                     <span className={`rounded-full border px-2 py-0.5 text-xs ${
-                                       critico
-                                         ? "border-red-500 text-red-500"
-                                         : "border-yellow-500 text-yellow-600"
-                                    }`}>
+                                    <span
+                                      className={`rounded-full border px-2 py-0.5 text-xs ${
+                                        critico
+                                          ? "border-red-500 text-red-500"
+                                          : "border-yellow-500 text-yellow-600"
+                                      }`}
+                                    >
                                       {critico ? "Crítico" : "Alerta"}
                                     </span>
                                     <span className="font-medium">
-                                      {String(alerta.componente ?? "Componente").toUpperCase()}
-                                      {alerta.parametro ? ` · ${alerta.parametro}` : ""}
+                                      {String(
+                                        alerta.componente ?? "Componente",
+                                      ).toUpperCase()}
+                                      {alerta.parametro
+                                        ? ` · ${alerta.parametro}`
+                                        : ""}
                                     </span>
                                     <span className="text-muted-foreground">
-                                      Atual: {formatarNumero(alerta.valor)}{unidade}
-                                      {" · "}Limite máx.: {formatarNumero(alerta.limite_max)}{unidade}
-                                      {" · "}Ocorrências: {formatarNumero(alerta.ocorrencias)}
+                                      Atual: {formatarNumero(alerta.valor)}
+                                      {unidade}
+                                      {" · "}Limite máx.:{" "}
+                                      {formatarNumero(alerta.limite_max)}
+                                      {unidade}
+                                      {" · "}Ocorrências:{" "}
+                                      {formatarNumero(alerta.ocorrencias)}
                                     </span>
                                   </div>
                                 </div>
@@ -377,7 +428,6 @@ export default function EmbarcadosPage() {
           </div>
         )}
       </div>
-
     </div>
   );
 }

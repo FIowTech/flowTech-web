@@ -437,7 +437,7 @@ export function GraficoBarrasHorizontais({
   labels,
   valores,
   nomeSerie = "Total",
-  cor = "rgba(161, 161, 170, 0.35)",
+  cor = "rgba(54, 200, 117, 0.35)",
   itemSelecionado,
   onBarClick,
 }) {
@@ -447,8 +447,8 @@ export function GraficoBarrasHorizontais({
   const backgroundColors = labels.map((label) =>
     itemSelecionado && label === itemSelecionado
       ? isLight
-        ? "rgba(24, 24, 27, 0.85)"
-        : "rgba(244, 244, 245, 0.75)"
+        ? "rgba(54, 200, 117, 0.85)"
+        : "rgba(54, 200, 117, 0.75)"
       : cor
   );
 

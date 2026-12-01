@@ -1,12 +1,10 @@
-import { useEffect, useState } from "react";
-import { ResumoCards } from "@/components/dashboard/exposicao/resumo-card";
-import { GraficoRankingPorticos } from "@/components/dashboard/exposicao/grafico-ranking";
 import { GraficoComponentesHardware } from "@/components/dashboard/exposicao/grafico-componentes";
 import { GraficoEvolucaoExposicao } from "@/components/dashboard/exposicao/grafico-evolucao";
-import { useFetchGoldExposicao } from "@/hooks/useFetchGoldExposicao";
+import { GraficoRankingPorticos } from "@/components/dashboard/exposicao/grafico-ranking";
+import { ResumoCards } from "@/components/dashboard/exposicao/resumo-card";
 import { Relogio } from "@/components/relogio";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -20,7 +18,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useFetchGoldExposicao } from "@/hooks/useFetchGoldExposicao";
 import { Info } from "lucide-react";
+import { useEffect, useState } from "react";
 
 const HARDWARE_VAZIO = {
   specs: {
@@ -73,7 +73,7 @@ export default function ExposicaoPage() {
     }
 
     const existeNoRanking = ranking.some(
-      (item) => item.portico === porticoSelecionado
+      (item) => item.portico === porticoSelecionado,
     );
 
     if (!existeNoRanking) {
@@ -135,131 +135,141 @@ export default function ExposicaoPage() {
 
   return (
     <div className="w-full min-h-dvh flex flex-col gap-4 bg-background-dark">
-      {/* Topbar padronizada */}
-      <Card className="bg-background flex-col md:flex-row md:items-center justify-between gap-4 px-4">
-        <div>
-          <h2 className="block text-xs text-muted-foreground">
-            Período: {labelPeriodoAtual}
-            {porticoSelecionado ? ` • Pórtico: ${porticoSelecionado}` : ""}
-          </h2>
+      <Card className="w-full bg-background border border-border rounded-md">
+        <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs text-text-muted">
+              Período: {labelPeriodoAtual}
+              {porticoSelecionado ? ` • Pórtico: ${porticoSelecionado}` : ""}
+            </p>
+            <div className="flex items-center gap-2">
+              <h2 className="font-heading text-xl font-semibold">
+                Exposição de Veículos nos Pórticos
+              </h2>
+              <Dialog>
+                <DialogTrigger
+                  render={
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="Entenda o conceito de Exposição de Veículos nos Pórticos"
+                    >
+                      <Info className="h-4 w-4" />
+                    </Button>
+                  }
+                />
 
-          <div className="flex items-center gap-2">
-            <h1 className="font-heading text-xl font-semibold">
-              Exposição de Veículos nos Pórticos
-            </h1>
+                <DialogContent className="sm:max-w-md">
+                  <DialogHeader>
+                    <h2 className="font-bold text-lg">
+                      O que é Exposição de Veículos nos Pórticos?
+                    </h2>
+                  </DialogHeader>
 
-            <Dialog>
+                  <div className="space-y-3 text-sm text-muted-foreground leading-relaxed">
+                    <p>
+                      Representa o{" "}
+                      <strong className="text-foreground">
+                        volume de veículos
+                      </strong>{" "}
+                      (passeio, comerciais e motos) detectados passando pelos
+                      pórticos de monitoramento durante falhas ou
+                      irregularidades do servidor.
+                    </p>
+                    <p>
+                      Esse indicador permite dimensionar o impacto operacional
+                      de cada incidente de hardware (CPU, RAM, SWAP, disco ou
+                      rede) sobre o fluxo viário monitorado no período
+                      selecionado.
+                    </p>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+          </div>
+
+          <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
+            {/* Filtro rápido de Pórtico */}
+            {ranking.length > 0 && (
+              <Select
+                value={porticoSelecionado}
+                onValueChange={setPorticoSelecionado}
+                disabled={isLoading}
+              >
+                <SelectTrigger className="w-full sm:w-[180px] cursor-pointer bg-white dark:bg-white text-zinc-950">
+                  <SelectValue placeholder="Selecione um pórtico" />
+                </SelectTrigger>
+
+                <SelectContent className="bg-white dark:bg-white text-zinc-950">
+                  {ranking.map((item) => (
+                    <SelectItem key={item.portico} value={item.portico}>
+                      {item.portico}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+
+            {/* Filtro de Período com Dialog */}
+            <Dialog open={openPeriodo} onOpenChange={handleOpenPeriodoChange}>
               <DialogTrigger
                 render={
                   <Button
                     type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Entenda o conceito de Exposição de Veículos nos Pórticos"
+                    disabled={isLoading}
+                    className="cursor-pointer"
                   >
-                    <Info className="h-4 w-4" />
+                    Período
                   </Button>
                 }
               />
 
-              <DialogContent className="sm:max-w-md">
+              <DialogContent>
                 <DialogHeader>
-                  <h2 className="font-bold text-lg">
-                    O que é Exposição de Veículos nos Pórticos?
-                  </h2>
+                  <h1 className="font-bold text-2xl">Filtrar por Período</h1>
                 </DialogHeader>
 
-                <div className="space-y-3 text-sm text-muted-foreground leading-relaxed">
-                  <p>
-                    Representa o <strong className="text-foreground">volume de veículos</strong> (passeio, comerciais e motos) detectados passando pelos pórticos de monitoramento durante falhas ou irregularidades do servidor.
-                  </p>
-                  <p>
-                    Esse indicador permite dimensionar o impacto operacional de cada incidente de hardware (CPU, RAM, SWAP, disco ou rede) sobre o fluxo viário monitorado no período selecionado.
-                  </p>
+                <div className="space-y-3">
+                  <h3 className="font-normal">Período</h3>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {OPCOES_PERIODO.map((item) => (
+                      <Button
+                        key={item.value}
+                        type="button"
+                        variant={
+                          periodoTemp === item.value ? "default" : "outline"
+                        }
+                        onClick={() => setPeriodoTemp(item.value)}
+                      >
+                        {item.label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex justify-between gap-2 pt-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={handleLimparPeriodo}
+                  >
+                    Limpar filtro
+                  </Button>
+
+                  <Button type="button" onClick={handleAplicarPeriodo}>
+                    Aplicar filtro
+                  </Button>
                 </div>
               </DialogContent>
             </Dialog>
+
+            <div className="hidden sm:block">
+              <Relogio />
+            </div>
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Filtro rápido de Pórtico */}
-          {ranking.length > 0 && (
-            <Select
-              value={porticoSelecionado}
-              onValueChange={setPorticoSelecionado}
-              disabled={isLoading}
-            >
-              <SelectTrigger className="w-[180px] cursor-pointer bg-white dark:bg-white text-zinc-950">
-                <SelectValue placeholder="Selecione um pórtico" />
-              </SelectTrigger>
-
-              <SelectContent className="bg-white dark:bg-white text-zinc-950">
-                {ranking.map((item) => (
-                  <SelectItem key={item.portico} value={item.portico}>
-                    {item.portico}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-
-          {/* Filtro de Período com Dialog */}
-          <Dialog open={openPeriodo} onOpenChange={handleOpenPeriodoChange}>
-            <DialogTrigger
-              render={
-                <Button
-                  type="button"
-                  disabled={isLoading}
-                  className="cursor-pointer"
-                >
-                  Período
-                </Button>
-              }
-            />
-
-            <DialogContent>
-              <DialogHeader>
-                <h1 className="font-bold text-2xl">Filtrar por Período</h1>
-              </DialogHeader>
-
-              <div className="space-y-3">
-                <h3 className="font-normal">Período</h3>
-
-                <div className="grid grid-cols-2 gap-2">
-                  {OPCOES_PERIODO.map((item) => (
-                    <Button
-                      key={item.value}
-                      type="button"
-                      variant={
-                        periodoTemp === item.value ? "default" : "outline"
-                      }
-                      onClick={() => setPeriodoTemp(item.value)}
-                    >
-                      {item.label}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex justify-between gap-2 pt-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={handleLimparPeriodo}
-                >
-                  Limpar filtro
-                </Button>
-
-                <Button type="button" onClick={handleAplicarPeriodo}>
-                  Aplicar filtro
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-
-          <Relogio />
-        </div>
+        </CardContent>
       </Card>
 
       {error && (
@@ -289,8 +299,9 @@ export default function ExposicaoPage() {
         </div>
       ) : (
         <div
-          className={`flex flex-col gap-4 transition-opacity duration-200 ${isLoading ? "opacity-50 pointer-events-none" : "opacity-100"
-            }`}
+          className={`flex flex-col gap-4 transition-opacity duration-200 ${
+            isLoading ? "opacity-50 pointer-events-none" : "opacity-100"
+          }`}
         >
           {/* 1. TOPO: KPIs */}
           <ResumoCards resumo={resumoPortico} />

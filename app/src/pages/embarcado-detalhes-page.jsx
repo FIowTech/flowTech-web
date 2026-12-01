@@ -214,7 +214,7 @@ export default function EmbarcadosDetailsPage() {
         <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <p>Embarcado – Detalhes</p>
-            <h2 className="text-xl font-bold">
+            <h2 className="font-heading text-xl font-semibold">
               {isLoadingEmbarcado ? "Carregando..." : embarcadoApelido}
             </h2>
           </div>

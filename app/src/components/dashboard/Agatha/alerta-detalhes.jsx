@@ -1,11 +1,9 @@
-
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Link } from "react-router";
 
-export function AlertDetails({ alert }) 
-{
+export function AlertDetails({ alert }) {
   if (!alert) {
     return (
       <Card size="sm" className="w-full bg-background">
@@ -21,10 +19,10 @@ export function AlertDetails({ alert })
     alerta: "bg-yellow-500/10 text-yellow-600",
     critico: "bg-red-500/10 text-red-600",
   };
-  console.log(alert)
+  console.log(alert);
 
   return (
-    <Card size="sm" className="w-full bg-background">
+    <Card size="sm" className="w-full">
       <CardContent className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex flex-col gap-1">
@@ -37,7 +35,7 @@ export function AlertDetails({ alert })
           </div>
 
           <Badge className={statusStyles[alert.estado]}>
-            {(alert.estado).toUpperCase()}
+            {alert.estado.toUpperCase()}
           </Badge>
         </div>
 
@@ -55,18 +53,13 @@ export function AlertDetails({ alert })
         </Secao>
 
         <Secao titulo="Informações do equipamento">
-         
-          <Linha
-            label="Classificação sugerida:"
-            valor={alert.estado}
-          />
+          <Linha label="Classificação sugerida:" valor={alert.estado} />
         </Secao>
         <Link to={`/embarcados/${alert.id_embarcado}`}>
           <Button type="button" variant="outline" className="w-full">
             Ver Logs/Traces
           </Button>
         </Link>
-        
       </CardContent>
     </Card>
   );

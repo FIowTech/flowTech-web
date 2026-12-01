@@ -1,10 +1,11 @@
 import {
-  Lightbulb,
-  TrendingUp,
-  TrendingDown,
   CircleCheck,
   Info,
+  Lightbulb,
+  TrendingDown,
+  TrendingUp,
 } from "lucide-react";
+import { Card, CardContent, CardHeader } from "../ui/card";
 
 // ==========================================
 // MINI GRÁFICO DE TENDÊNCIA
@@ -50,10 +51,7 @@ function MiniGrafico({ valores, cor }) {
         </linearGradient>
       </defs>
 
-      <path
-        d={area}
-        fill={`url(#gradiente-${cor.replace("#", "")})`}
-      />
+      <path d={area} fill={`url(#gradiente-${cor.replace("#", "")})`} />
 
       <path
         d={caminho}
@@ -76,7 +74,6 @@ export function InsightsPeriodo({
   periodo = "atual",
   variacaoPercentual = null,
   servidoresSemAlertas = null,
-  totalServidores = null,
   tendenciaAlertas = [],
   tendenciaServidores = [],
   tendenciaMedia = [],
@@ -105,19 +102,13 @@ export function InsightsPeriodo({
   const aumentou = possuiComparacao && variacaoPercentual > 0;
   const diminuiu = possuiComparacao && variacaoPercentual < 0;
 
-  const corVariacao = aumentou
-    ? "#EF4444"
-    : diminuiu
-      ? "#16A34A"
-      : "#6B7280";
+  const corVariacao = aumentou ? "#EF4444" : diminuiu ? "#16A34A" : "#6B7280";
 
-  const IconeVariacao = diminuiu
-    ? TrendingDown
-    : TrendingUp;
+  const IconeVariacao = diminuiu ? TrendingDown : TrendingUp;
 
   const textoVariacao = possuiComparacao
     ? `${aumentou ? "Aumento" : diminuiu ? "Redução" : "Variação de"} de ${Math.abs(
-        variacaoPercentual
+        variacaoPercentual,
       ).toFixed(1)}%`
     : "Sem comparação";
 
@@ -126,28 +117,21 @@ export function InsightsPeriodo({
   // ==========================================
 
   return (
-    <div className="bg-background border border-border rounded-2xl p-4 h-full"> 
+    <Card className="py-4 px-0 h-full">
       {/* TÍTULO */}
-      <div className="flex items-center gap-2 mb-5">
-        <Lightbulb
-          size={22}
-          className="text-amber-500"
-        />
+      <CardHeader className="flex items-center gap-2">
+        <Lightbulb size={22} className="text-amber-500" />
 
-        <h3 className="text-base font-semibold">
-          Insights do Período
-        </h3>
-      </div>
+        <h3 className="text-base font-semibold">Insights do Período</h3>
+      </CardHeader>
 
       {/* LISTA DE INSIGHTS */}
-      <div className="flex flex-col gap-10 mt-10">
-
+      <CardContent className="flex flex-col gap-10">
         {/* ================================== */}
         {/* INSIGHT 1 - VARIAÇÃO DE ALERTAS */}
         {/* ================================== */}
 
         <div className="flex items-center gap-3">
-
           {/* ÍCONE */}
           <div
             className="w-12 h-12 rounded-full flex items-center justify-center shrink-0"
@@ -155,19 +139,12 @@ export function InsightsPeriodo({
               backgroundColor: `${corVariacao}15`,
             }}
           >
-            <IconeVariacao
-              size={22}
-              style={{ color: corVariacao }}
-            />
+            <IconeVariacao size={22} style={{ color: corVariacao }} />
           </div>
 
           {/* TEXTO */}
           <div className="flex-1 min-w-0">
-
-            <p
-              className="font-semibold text-sm"
-              style={{ color: corVariacao }}
-            >
+            <p className="font-semibold text-sm" style={{ color: corVariacao }}>
               {textoVariacao}
             </p>
 
@@ -176,15 +153,10 @@ export function InsightsPeriodo({
                 ? "no número de alertas em relação ao período anterior"
                 : "dados insuficientes para comparar com o período anterior"}
             </p>
-
           </div>
 
           {/* GRÁFICO */}
-          <MiniGrafico
-            valores={tendenciaAlertas}
-            cor={corVariacao}
-          />
-
+          <MiniGrafico valores={tendenciaAlertas} cor={corVariacao} />
         </div>
 
         {/* ================================== */}
@@ -192,24 +164,17 @@ export function InsightsPeriodo({
         {/* ================================== */}
 
         <div className="flex items-center gap-3">
-
           {/* ÍCONE */}
           <div className="w-12 h-12 rounded-full bg-green-500/10 flex items-center justify-center shrink-0">
-            <CircleCheck
-              size={22}
-              className="text-green-500"
-            />
+            <CircleCheck size={22} className="text-green-500" />
           </div>
 
           {/* TEXTO */}
           <div className="flex-1 min-w-0">
-
             <p className="font-semibold text-sm text-green-600 dark:text-green-400">
               {servidoresSemAlertas !== null
                 ? `${servidoresSemAlertas} ${
-                    servidoresSemAlertas === 1
-                      ? "servidor"
-                      : "servidores"
+                    servidoresSemAlertas === 1 ? "servidor" : "servidores"
                   }`
                 : "— servidores"}
             </p>
@@ -219,15 +184,10 @@ export function InsightsPeriodo({
                 ? "estão operando sem alertas"
                 : "aguardando dados dos servidores"}
             </p>
-
           </div>
 
           {/* GRÁFICO */}
-          <MiniGrafico
-            valores={tendenciaServidores}
-            cor="#10B981"
-          />
-
+          <MiniGrafico valores={tendenciaServidores} cor="#10B981" />
         </div>
 
         {/* ================================== */}
@@ -235,18 +195,13 @@ export function InsightsPeriodo({
         {/* ================================== */}
 
         <div className="flex items-center gap-3">
-
           {/* ÍCONE */}
           <div className="w-12 h-12 rounded-full bg-blue-500/10 flex items-center justify-center shrink-0">
-            <Info
-              size={22}
-              className="text-blue-500"
-            />
+            <Info size={22} className="text-blue-500" />
           </div>
 
           {/* TEXTO */}
           <div className="flex-1 min-w-0">
-
             <p className="font-semibold text-sm text-foreground">
               Média de{" "}
               <span className="text-blue-500">
@@ -260,18 +215,12 @@ export function InsightsPeriodo({
             <p className="text-xs text-muted-foreground leading-relaxed">
               no período selecionado
             </p>
-
           </div>
 
           {/* GRÁFICO */}
-          <MiniGrafico
-            valores={tendenciaMedia}
-            cor="#3B82F6"
-          />
-
+          <MiniGrafico valores={tendenciaMedia} cor="#3B82F6" />
         </div>
-
-      </div>
-    </div>
+      </CardContent>
+    </Card>
   );
 }

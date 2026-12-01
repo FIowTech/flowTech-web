@@ -2,7 +2,7 @@ import { CodigosList } from "@/components/equipe/codigos-list";
 import { MembroCreateForm } from "@/components/equipe/forms/equipe-convite";
 import { MembrosList } from "@/components/equipe/membros-list";
 import { Relogio } from "@/components/relogio";
-import { Card } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { LABELS_NIVEIS_ACESSO } from "@/constants/labels-niveis-acesso";
 import { useFetchCodigos } from "@/hooks/useFetchCodigos";
 import { useFetchEmpresa } from "@/hooks/useFetchEmpresa";
@@ -19,19 +19,21 @@ export default function EquipePage() {
 
   return (
     <div className="w-full flex flex-col space-y-6">
-      <Card className="bg-background flex-row items-center justify-between px-4">
-        <div>
-          <h2 className="block text-xs text-muted-foreground">Logado como</h2>
-          <h1 className="font-heading text-xl font-semibold">
-            <span>
+      <Card className="w-full bg-background border border-border rounded-md">
+        <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs text-text-muted">Logado como</p>
+            <h2 className="font-heading text-xl font-semibold">
               {usuario?.nome} • {cargo}
-            </span>
-          </h1>
-        </div>
+            </h2>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <Relogio />
-        </div>
+          <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
+            <div className="hidden sm:block">
+              <Relogio />
+            </div>
+          </div>
+        </CardContent>
       </Card>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">

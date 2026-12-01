@@ -154,21 +154,31 @@ export default function HomePage({
       <Card className="w-full bg-background border border-border rounded-md">
         <CardContent className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <p>Olá, {usuario?.nome ?? "usuário"}!</p>
-            <h2 className="text-xl">{empresa?.razao_social}</h2>
+            <p className="text-xs text-text-muted">
+              Olá, {usuario?.nome ?? "usuário"}!
+            </p>
+            <h2 className="font-heading text-xl font-semibold">
+              {empresa?.razao_social}
+            </h2>
           </div>
 
           <div className="flex w-full flex-col items-stretch gap-3 sm:w-auto sm:flex-row sm:items-center">
             {canSwitchView && (
               <div className="flex items-center gap-2 sm:min-w-[220px] sm:justify-end">
-                <Label htmlFor="ver-como-home" className="text-xs text-muted-foreground">
+                <Label
+                  htmlFor="ver-como-home"
+                  className="text-xs text-muted-foreground"
+                >
                   Ver como
                 </Label>
                 <Select
                   value={viewMode}
                   onValueChange={(value) => onViewModeChange?.(value)}
                 >
-                  <SelectTrigger id="ver-como-home" className="w-full sm:w-[140px]">
+                  <SelectTrigger
+                    id="ver-como-home"
+                    className="w-full sm:w-[140px]"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

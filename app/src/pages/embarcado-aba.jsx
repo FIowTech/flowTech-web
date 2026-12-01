@@ -84,7 +84,7 @@ export default function ModalDetalhesEmbarcado({
       const loadAverage = possuiLoadAverage
         ? [cpu.load_avg_1m, cpu.load_avg_5m, cpu.load_avg_15m]
             .map((valor) => formatarValor(valor))
-            .join(", ")
+            .join("| ")
         : "—";
       const processoMetrica = cpu?.maior_processo;
       const processo = processoMetrica?.nome
